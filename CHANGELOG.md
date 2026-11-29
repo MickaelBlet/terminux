@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `tab_position = "bottom"`: tab strip below the terminal, title bar kept on top (also in the tab bar menu "Tab position")
+- Toolbar drawer: the toolbar folds behind a button when the tabs need the room; `toolbar_mode = "auto" | "inline" | "drawer"` (Settings → Toolbar) forces it
+- Kitty keyboard protocol (minimal): answers the `CSI ? u` query and tracks pushed flags; Shift/Ctrl/Alt+Enter are sent as `CSI 13;<mods> u` when enabled, so TUIs such as docker-agent accept Shift+Enter as newline
+
+### Changed
+
+- Snippets are a temporary palette instead of a sidebar view: command `show_snippets` (command palette "Show snippets", toolbar, bindable); `toggle_sidebar`, `toggle_snippets_sidebar`, `toggle_snippets_pane`, `open_snippets_pane` and `split_pane` with `type = "snippets"` open it
+
+### Fixed
+
+- Windows: a background color set by an app (`OSC 11`, e.g. docker-agent) stayed after it exited; Terminux now bundles a recent ConPTY (`conpty.dll` + `OpenConsole.exe` 1.25, extracted to `%LOCALAPPDATA%\terminux\conpty`, or `settings\conpty` in portable mode) instead of the inbox one, which dropped `OSC 111`
+
+### Removed
+
+- Window sidebar and config keys `sidebar_position`, `sidebar_width` (ignored when present)
+- Explorer and Source control (Git) sidebar views and the diff tab
+- Commands `toggle_explorer_sidebar` (`Ctrl+Shift+E`), `toggle_git_sidebar` (`Ctrl+Shift+G`) and legacy name `toggle_git_pane`; pane menu entries "Explorer" and "Source control (Git)"
+- Config keys `explorer_show_hidden`, `git_pane_refresh_interval`, `git_pane_show_untracked` and all `diff_*` keys (`diff_view_mode`, `diff_ignore_whitespace`, `diff_ignore_blank_lines`, `diff_context_lines`, `diff_algorithm`, `diff_detect_renames`, `diff_word_highlight`, `diff_syntax_highlight`, `diff_word_wrap`, `diff_line_numbers`)
+- Old configs and sessions still load: unknown keys are ignored, `split_pane` with `type = "git"` is a no-op, git / diff panes of saved sessions are dropped
+
 ## [0.1.10] - 2026-11-24
 
 ### Added
