@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Linux: taskbar progress, urgency and unseen bell count published over the Unity LauncherEntry D-Bus API (all windows aggregated), with a `progress-state` hint for error / paused / indeterminate. No libunity needed. `TERMINUX_DESKTOP_ID` overrides the desktop file id.
+
 ## [0.1.11] - 2026-11-29
 
 ### Added
