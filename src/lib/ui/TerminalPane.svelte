@@ -9,7 +9,6 @@
   import { paneDrag } from "./pane-drag.svelte";
   import SearchBar from "./SearchBar.svelte";
   import FilePane from "./FilePane.svelte";
-  import DiffPane from "./DiffPane.svelte";
   import ConfigEditor from "./ConfigEditor.svelte";
   import SettingsTab from "./settings/SettingsTab.svelte";
   import Icon from "./Icon.svelte";
@@ -91,12 +90,11 @@
       style:opacity={look.backgroundImage.opacity}
     ></div>
   {/if}
+  {#if !multi && info?.bell}<div class="bell-ring"></div>{/if}
   {#if titleBar}<PaneTitleBar {paneId} {tab} />{/if}
   <div class="body" style:padding="{pad[1]}px {pad[2]}px {pad[3]}px {pad[0]}px">
-  {#if multi && info?.progress}<ProgressLine progress={info.progress} />{/if}
-  {#if kind === "diff"}
-    <DiffPane {paneId} />
-  {:else if kind === "config"}
+  {#if info?.progress}<ProgressLine progress={info.progress} />{/if}
+  {#if kind === "config"}
     <SettingsTab {paneId} />
   {:else if kind === "defaults"}
     <ConfigEditor readonly {paneId} />
@@ -114,7 +112,7 @@
       </button>
     {/if}
   </div>
-  {#if app.searchPane === paneId && kind !== "diff"}
+  {#if app.searchPane === paneId}
     <SearchBar {paneId} />
   {/if}
   </div>
@@ -154,6 +152,25 @@
   @keyframes pane-bell {
     50% {
       border-color: var(--warn);
+    }
+  }
+  /* Single/zoomed pane has no border: draw the bell ring as an overlay. */
+  .bell-ring {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border: 2px solid var(--warn);
+    border-radius: 4px;
+    pointer-events: none;
+    animation: ring-bell 1.5s ease-in-out infinite;
+  }
+  @keyframes ring-bell {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
     }
   }
   .pane.multi:not(.active):not(.grouped) {

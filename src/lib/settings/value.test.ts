@@ -23,7 +23,7 @@ describe("settings values", () => {
 
   it("controls", () => {
     expect(controlFor("", "copy_on_select", ROOT_FIELDS.copy_on_select).kind).toBe("toggle");
-    expect(controlFor("", "tab_position", ROOT_FIELDS.tab_position)).toEqual({ kind: "select", options: ["top", "left", "right"] });
+    expect(controlFor("", "tab_position", ROOT_FIELDS.tab_position)).toEqual({ kind: "select", options: ["top", "bottom", "left", "right"] });
     expect(controlFor("defaults", "cursor_color", SETTINGS_FIELDS.cursor_color).kind).toBe("color");
     expect(controlFor("scheme", "red", { type: "string", doc: "" }).kind).toBe("color");
     expect(controlFor("defaults", "env", SETTINGS_FIELDS.env).kind).toBe("map");

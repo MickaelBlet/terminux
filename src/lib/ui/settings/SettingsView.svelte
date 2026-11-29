@@ -326,6 +326,7 @@
           <h2>Toolbar</h2>
           {@render setMark(Array.isArray(json.toolbar), () => patch([set(["toolbar"], undefined)]), "Default buttons")}
         </div>
+        <Fields section="" keys={["toolbar_mode"]} fields={ROOT_FIELDS} values={json} fallback={examples.root} write={writeAt([])} tomlPath={[]} {options} {labels} />
         <ToolbarEditor {json} {actionIds} />
       {/if}
     </section>

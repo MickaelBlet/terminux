@@ -5,7 +5,6 @@
   import TabBar from "$lib/ui/TabBar.svelte";
   import VerticalTabs from "$lib/ui/VerticalTabs.svelte";
   import GroupView from "$lib/ui/GroupView.svelte";
-  import Sidebar from "$lib/ui/Sidebar.svelte";
   import Palette from "$lib/ui/Palette.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import Overlays from "$lib/ui/Overlays.svelte";
@@ -42,8 +41,7 @@
 <svelte:window oncontextmenu={blockNativeMenu} />
 
 <main>
-  <!-- Sidebar (window edge) and left panel span the full height, their heads beside the title bar. -->
-  {#if app.sidebarSide === "left"}<Sidebar />{/if}
+  <!-- Left panel spans the full height, its head beside the title bar. -->
   {#if app.tabBarVisible && app.tabPosition === "left"}<VerticalTabs side="left" />{/if}
   <div class="col">
   {#if app.tabBarVisible}<TabBar />{/if}
@@ -66,12 +64,11 @@
     {#if app.tabBarVisible && app.tabPosition === "right"}<VerticalTabs side="right" />{/if}
   </div>
   </div>
-  {#if app.sidebarSide === "right"}<Sidebar />{/if}
   {#if app.palette}
     {#key app.palette}<Palette />{/key}
   {/if}
   {#if app.menu}
-    {#key app.menu}<Menu groups={app.menu.groups} x={app.menu.x} y={app.menu.y} />{/key}
+    {#key app.menu}<Menu groups={app.menu.groups} x={app.menu.x} y={app.menu.y} up={app.menu.up} />{/key}
   {/if}
   <Overlays />
   <ResizeHandles />

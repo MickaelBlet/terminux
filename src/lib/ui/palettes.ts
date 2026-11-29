@@ -4,7 +4,7 @@ import { visibleProfiles } from "../config";
 import { schemeNames } from "../schemes";
 import { tasks } from "../snippets";
 import type { App } from "../state.svelte";
-import type { TermSession } from "../term/session";
+import { sessions, type TermSession } from "../term/session";
 import type { PaletteItem, PaletteView } from "./types";
 
 const SPLITS = ["auto", "right", "down", "left", "up"] as const;
@@ -111,5 +111,28 @@ export function suggestionsPalette(app: App, s: TermSession, source: unknown, us
     placeholder: s.shell.active || items.length ? "Suggestions…" : "No suggestions: enable shell integration or add send_input actions",
     items,
     query: useCommandline ? s.shell.currentCommandLine() : "",
+  };
+}
+
+/** Snippets (send_input actions), sent to the last focused terminal (also from a settings tab). */
+export function snippetsPalette(app: App): PaletteView {
+  const items: PaletteItem[] = tasks(app).map((t) => {
+    const input = String(t.spec.input);
+    return {
+      label: t.name,
+      icon: t.icon ?? "snippet",
+      detail: input.trim() === t.name ? undefined : input.trim().replace(/\s*\n\s*/g, " ⏎ "),
+      run: () => {
+        const id = app.recentTerminal;
+        const s = id ? sessions.get(id) : undefined;
+        if (!s) return app.toast("No terminal.", "warn");
+        s.input(input);
+        app.focusPane(s.paneId);
+      },
+    };
+  });
+  return {
+    placeholder: items.length ? "Send a snippet…" : 'No snippets: add [[action]] entries with command = "send_input", or use "Save as snippet"',
+    items,
   };
 }

@@ -38,6 +38,22 @@ input = "git status\r"
 
 (`gs` must be defined as an action with that `id`, otherwise it is ignored.)
 
+## Drawer
+
+When the horizontal tabs fill the title bar, the toolbar folds into a **drawer**: a single button at its place. Click it to slide the buttons out over the end of the tab bar; it closes when you run a button, click elsewhere or press `Esc`. The buttons keep their right-click menu and drag-to-reorder inside the drawer. The toolbar unfolds by itself once the tabs fit again.
+
+[`toolbar_mode`](../reference/configuration.md#toolbar_mode) (also in Settings → Toolbar) controls it:
+
+| Value | Effect |
+| --- | --- |
+| `auto` (default) | Drawer only when the tabs need the room. |
+| `inline` | Buttons always shown. |
+| `drawer` | Buttons always folded. |
+
+```toml
+toolbar_mode = "drawer"
+```
+
 ## Editing from the UI
 
 Right-click the toolbar (a button or the empty area) to open its menu:
@@ -77,7 +93,7 @@ Versions that stored the toolbar in the browser's local storage migrate it to `c
   profile = "python"
   ```
 
-- Useful buttons: `toggle_broadcast_input`, `toggle_read_only_mode`, `toggle_pane_zoom`, `command_palette` (hidden command, add by hand), `save_snippet`, `toggle_git_sidebar`, `toggle_snippets_sidebar`, `toggle_vertical_tabs`.
+- Useful buttons: `toggle_broadcast_input`, `toggle_read_only_mode`, `toggle_pane_zoom`, `command_palette` (hidden command, add by hand), `save_snippet`, `show_snippets`, `toggle_vertical_tabs`.
 
 ## See also
 

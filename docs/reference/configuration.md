@@ -178,9 +178,9 @@ tab_title_ellipsis = "start"
 
 **Type:** string | **Default:** `"top"`
 
-**Values:** `top`, `left`, `right`
+**Values:** `top`, `bottom`, `left`, `right`
 
-Where tabs are shown: the top bar or a vertical panel on the left or right. Changing it from the UI (tab bar menu, `toggle_vertical_tabs`) stores the choice per machine, and that stored choice then wins over this key (see [file-locations.md](file-locations.md#per-machine-ui-state)).
+Where tabs are shown: the top bar, a strip at the bottom of each tab group, or a vertical panel on the left or right. With `bottom` the title bar stays on top (toolbar, window buttons). Changing it from the UI (tab bar menu, `toggle_vertical_tabs`) stores the choice per machine, and that stored choice then wins over this key (see [file-locations.md](file-locations.md#per-machine-ui-state)).
 
 ```toml
 tab_position = "left"
@@ -262,82 +262,6 @@ Title bar above each pane: profile icon, title, read-only flag, zoom and close b
 
 ```toml
 show_pane_title_bar = "multiple"
-```
-
-### sidebar_position
-
-**Type:** string | **Default:** `"right"`
-
-Side of the window where the [sidebar](../user-guide/18-sidebar.md) (Git, snippets) opens: `"left"` or `"right"`. "Move sidebar left / right" in its menu overrides it on this machine.
-
-```toml
-sidebar_position = "left"
-```
-
-### sidebar_width
-
-**Type:** number (px) | **Default:** `300`
-
-Initial width of the sidebar (180 to 900). Dragging its edge overrides it on this machine.
-
-```toml
-sidebar_width = 360
-```
-
-### explorer_show_hidden
-
-**Type:** boolean | **Default:** `true`
-
-List dotfiles (`.env`, `.gitignore`…) in the [Explorer sidebar](../user-guide/18-sidebar.md#explorer). `.git` is never listed. "Show hidden files" in the view's `⋯` menu overrides it on this machine.
-
-```toml
-explorer_show_hidden = false
-```
-
-### git_pane_refresh_interval
-
-**Type:** number (seconds) | **Default:** `5`
-
-How often the [Git sidebar](../user-guide/18-sidebar.md#git) refreshes the status while the window is focused and the Git view is open. `0` disables polling (it still refreshes after its own actions, on focus, on directory changes and when a shell-integrated command ends). In SSH panes each refresh opens a short `ssh` connection.
-
-```toml
-git_pane_refresh_interval = 10
-```
-
-### git_pane_show_untracked
-
-**Type:** boolean | **Default:** `true`
-
-List untracked files in the Git sidebar's Changes (`git status --untracked-files=all`). With `false`, "Stage all" only stages tracked files.
-
-```toml
-git_pane_show_untracked = false
-```
-
-### Diff tab
-
-Defaults of the [diff tab](../user-guide/18-sidebar.md#diff-tab). Each one can be changed per tab from its toolbar or view options menu; per-tab choices are saved with the session.
-
-| Key | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `diff_view_mode` | `"unified"` \| `"split"` | `"unified"` | One column, or old and new side by side |
-| `diff_ignore_whitespace` | `"none"` \| `"change"` \| `"all"` | `"none"` | Ignore changes in the amount of whitespace (`git diff -b`) or all whitespace (`-w`) |
-| `diff_ignore_blank_lines` | boolean | `false` | Ignore changes made of blank lines (`--ignore-blank-lines`) |
-| `diff_context_lines` | number | `3` | Unchanged lines around each change (0–100, `-U`) |
-| `diff_algorithm` | `"default"` \| `"minimal"` \| `"patience"` \| `"histogram"` | `"default"` | `--diff-algorithm`; `default` keeps git's (and `diff.algorithm`) |
-| `diff_detect_renames` | boolean | `true` | Show renamed files as renames (`-M`) |
-| `diff_word_highlight` | boolean | `true` | Highlight the changed words inside modified lines |
-| `diff_syntax_highlight` | boolean | `true` | Syntax highlighting, by file type (same languages as the file editor) |
-| `diff_word_wrap` | boolean | `false` | Wrap long lines |
-| `diff_line_numbers` | boolean | `true` | Old / new line numbers |
-
-Hunk and line staging is disabled while whitespace changes are ignored (the patch would not match the files).
-
-```toml
-diff_view_mode = "split"
-diff_ignore_whitespace = "change"
-diff_context_lines = 5
-diff_algorithm = "histogram"
 ```
 
 ### show_terminal_title_in_titlebar
@@ -924,7 +848,7 @@ commands = [
 ]
 ```
 
-`send_input` actions are also listed as *tasks* in the suggestions palette and the snippets sidebar. Because `name` is reserved metadata, an `[[action]]` cannot pass a `name` argument to its command.
+`send_input` actions are also listed as *tasks* in the suggestions palette and the snippets palette. Because `name` is reserved metadata, an `[[action]]` cannot pass a `name` argument to its command.
 
 ### keys
 
@@ -994,6 +918,18 @@ Right-click the toolbar (or run [`customize_toolbar`](actions.md#customize_toolb
 
 ```toml
 toolbar = ["new_tab", "duplicate_pane_right", "separator", "git_status", "open_settings"]
+```
+
+### toolbar_mode
+
+**Type:** string | **Default:** `"auto"` | **Windows Terminal:** none
+
+**Values:** `auto`, `inline`, `drawer`
+
+Layout of the [toolbar](#toolbar). `drawer` folds the buttons behind a single button at the right of the title bar; clicking it slides them out over the end of the tab bar (click outside, press `Esc` or run a button to close it). `auto` shows the buttons inline and switches to the drawer when the horizontal tabs, at their minimum width, would no longer fit next to them. `inline` never folds. Also set from Settings → Toolbar.
+
+```toml
+toolbar_mode = "drawer"
 ```
 
 ## See also

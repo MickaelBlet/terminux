@@ -11,9 +11,10 @@
     groups,
     x,
     y,
+    up = false,
     sub = false,
     onclose,
-  }: { groups: MenuItem[][]; x: number; y: number; sub?: boolean; onclose?: () => void } = $props();
+  }: { groups: MenuItem[][]; x: number; y: number; up?: boolean; sub?: boolean; onclose?: () => void } = $props();
 
   const flat = $derived(groups.flat());
   const enabled = $derived(flat.filter((it) => !it.disabled));
@@ -28,7 +29,7 @@
     const left = sub && x + r.width > window.innerWidth - 4 ? x - r.width - (el.parentElement?.getBoundingClientRect().width ?? 0) : x;
     pos = {
       x: Math.max(4, Math.min(left, window.innerWidth - r.width - 4)),
-      y: Math.max(4, Math.min(y, window.innerHeight - r.height - 4)),
+      y: Math.max(4, Math.min(up ? y - r.height : y, window.innerHeight - r.height - 4)),
     };
     el.focus();
     if (sub) return;

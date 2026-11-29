@@ -330,14 +330,18 @@ fn shell_profile() -> Profile {
 /// Directory holding `config.toml`. Portable mode: a `.portable` file next to the executable
 /// moves it to `<exe dir>/settings`.
 pub fn config_dir() -> PathBuf {
-    if let Some(dir) = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf()))
-        && dir.join(".portable").exists()
-    {
-        return dir.join("settings");
+    if let Some(dir) = portable_dir() {
+        return dir;
     }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("terminux")
+}
+
+/// `<exe dir>/settings` in portable mode.
+pub fn portable_dir() -> Option<PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    dir.join(".portable").exists().then(|| dir.join("settings"))
 }
 
 pub fn config_path() -> PathBuf {

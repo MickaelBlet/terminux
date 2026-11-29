@@ -1,11 +1,11 @@
 // Action handlers: `spec.command` → behavior. Return `false` when not handled so the key reaches the terminal.
 import { invoke } from "@tauri-apps/api/core";
 import type { ActionSpec } from "./commands";
-import { SIDEBAR_VIEWS, type App, type NewPaneArgs, type SidebarView, type SplitArgs } from "./state.svelte";
+import type { App, NewPaneArgs, SplitArgs } from "./state.svelte";
 import type { Direction } from "./layout/tree";
 import { cycleIn, nthIn } from "./layout/groups";
 import type { MarkDirection } from "./term/marks";
-import { commandPalette, colorSchemePalette, suggestionsPalette, tabSearchPalette } from "./ui/palettes";
+import { commandPalette, colorSchemePalette, snippetsPalette, suggestionsPalette, tabSearchPalette } from "./ui/palettes";
 import { newTabMenu } from "./ui/menus";
 import { saveSnippet } from "./snippets";
 import * as windows from "./windows";
@@ -24,7 +24,7 @@ const norm = (s: unknown) => (str(s) ?? "").toLowerCase().replace(/[_-]/g, "");
 /** Commands that stay global while text is being edited (settings tab, palette, inputs). */
 export const GLOBAL_COMMANDS = new Set([
   "new_tab", "new_window", "close_tab", "close_pane", "close_window", "next_tab", "prev_tab", "switch_to_tab",
-  "command_palette", "open_settings", "toggle_fullscreen", "toggle_focus_mode", "toggle_vertical_tabs", "toggle_sidebar", "toggle_always_on_top",
+  "command_palette", "open_settings", "toggle_fullscreen", "toggle_focus_mode", "toggle_vertical_tabs", "show_snippets", "toggle_sidebar", "toggle_always_on_top",
   "adjust_font_size", "reset_font_size", "quit", "open_new_tab_dropdown", "tab_search", "restore_last_closed",
   "quake_mode", "global_summon", "minimize_to_tray", "identify_window", "identify_windows", "customize_toolbar",
   "split_tab_group", "move_tab_to_group", "focus_group", "close_group", "join_groups", "equalize_groups",
@@ -76,18 +76,18 @@ export const ACTIONS: Record<string, Handler> = {
     app.focusMode = !app.focusMode;
   },
   toggle_vertical_tabs: (app) => app.toggleVerticalTabs(),
-  toggle_sidebar: (app, spec) => {
-    const v = norm(spec.view);
-    app.toggleSidebar(SIDEBAR_VIEWS.includes(v as SidebarView) ? (v as SidebarView) : undefined);
+  // Former snippets sidebar (configs written for older versions).
+  toggle_sidebar: (app) => {
+    app.palette = snippetsPalette(app);
   },
   toggle_vertical_tabs_collapsed: (app) => {
-    if (app.tabPosition === "top") return false;
+    if (!app.verticalTabs) return false;
     app.setVerticalCollapsed(!app.verticalCollapsed);
   },
   toggle_always_on_top: (app) => windows.toggleAlwaysOnTop(app),
   open_new_tab_dropdown: (app) => {
     const at = app.dropdownAnchor?.() ?? { x: 40, y: 34 };
-    app.menu = newTabMenu(app, at.x, at.y);
+    app.menu = { ...newTabMenu(app, at.x, at.y), up: at.up };
   },
   open_settings: (app, spec) => {
     switch (norm(spec.target)) {
@@ -158,6 +158,9 @@ export const ACTIONS: Record<string, Handler> = {
   show_suggestions: withTerm((s, app, spec) => {
     app.palette = suggestionsPalette(app, s, spec.source, spec.use_commandline === true);
   }),
+  show_snippets: (app) => {
+    app.palette = snippetsPalette(app);
+  },
   save_snippet: (app) => saveSnippet(app),
   open_cwd: withTerm(async (s) => {
     const cwd = await s.cwdNow();

@@ -11,15 +11,16 @@
   let { gid }: { gid: string } = $props();
 
   const multi = $derived(app.groupIds.length > 1);
-  /** Own strip with several groups in horizontal mode; the vertical panel lists groups itself. */
-  const strip = $derived(multi && app.tabBarVisible && app.tabPosition === "top");
+  /** Own strip: always with bottom tabs, with several groups on top; the vertical panel lists groups itself. */
+  const bottom = $derived(app.tabPosition === "bottom");
+  const strip = $derived(app.tabBarVisible && (bottom || (multi && app.tabPosition === "top")));
   const focused = $derived(app.activeGroup === gid);
   const shown = $derived(app.shownTab(gid));
   const hint = $derived(groupDrop.hint?.gid === gid ? groupDrop.hint.box : null);
 </script>
 
 <div class="group" class:multi class:focused>
-  {#if strip}<TabStrip {gid} />{/if}
+  {#if strip && !bottom}<TabStrip {gid} />{/if}
   <div class="body" data-group-body={gid}>
     {#each tabsOf(app.tabs, gid) as tab (tab.id)}
       <section class="tab" class:hidden={tab !== shown}>
@@ -38,6 +39,7 @@
       <div class="drop" style:left="{hint.left}px" style:top="{hint.top}px" style:width="{hint.width}px" style:height="{hint.height}px"></div>
     {/if}
   </div>
+  {#if strip && bottom}<TabStrip {gid} bottom />{/if}
 </div>
 
 <style>

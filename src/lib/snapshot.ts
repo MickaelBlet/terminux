@@ -6,7 +6,7 @@ import type { Restore } from "./term/session";
 
 export interface PaneSnapshot {
   id: string;
-  /** "snippets" / "git": side panes of older versions (now sidebar views), dropped on restore. */
+  /** "snippets" / "git" / "diff": panes and tabs of older versions, dropped on restore. */
   kind: "term" | "snippets" | "git" | "diff" | "file" | "config" | "defaults";
   spec: PaneSpec;
   title: string;
@@ -34,8 +34,8 @@ export interface WindowSnapshot {
   /** Set when the active tab is an editor tab (activeTab then is ignored). */
   activeEditor?: "config" | "defaults";
   bounds?: { x: number; y: number; width: number; height: number; maximized: boolean };
-  /** Open sidebar view. */
-  sidebar?: "explorer" | "git" | "snippets" | null;
+  /** Sidebar view written by older versions (the sidebar is gone; ignored on restore). */
+  sidebar?: string | null;
   /** Tab groups (absent with a single group); positions are in the tab row, editors included. */
   groups?: GroupsSnapshot;
 }

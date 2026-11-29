@@ -56,3 +56,24 @@ export function moveEntry(entries: string[], items: ToolbarItem[], from: number,
   list.splice(items[to].index, 0, entry);
   return list;
 }
+
+/** `toolbar_mode`: "auto" folds the toolbar into a drawer when the tabs need its room. */
+export type ToolbarMode = "auto" | "inline" | "drawer";
+
+export function toolbarMode(v: unknown): ToolbarMode {
+  const s = typeof v === "string" ? v.toLowerCase() : "";
+  return s === "inline" || s === "drawer" ? s : "auto";
+}
+
+/** Width a tab-strip child needs at minimum: its min-width when it grows/shrinks, else its own width. */
+export function minChildWidth(flexGrow: number, flexShrink: number, minWidth: number, width: number): number {
+  return flexGrow > 0 || flexShrink > 0 ? Math.min(minWidth, width) : width;
+}
+
+/**
+ * Whether the toolbar must fold: the tabs at their minimum plus the inline toolbar exceed the room both share.
+ * Once folded it unfolds only with `slack` px to spare, so a width at the threshold does not flicker.
+ */
+export function toolbarCrowded(tabsMin: number, toolbarWidth: number, room: number, folded = false, slack = 8): boolean {
+  return tabsMin + toolbarWidth > room + 0.5 - (folded ? slack : 0);
+}

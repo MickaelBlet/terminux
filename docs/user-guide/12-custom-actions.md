@@ -1,6 +1,6 @@
 # Custom actions
 
-`[[action]]` tables define your own commands: they show up in the [command palette](11-command-palette.md), can be bound to keys, put on the [toolbar](13-toolbar.md), listed in the `new_tab_menu` and in the snippets sidebar. They are the equivalent of Windows Terminal's `actions` array.
+`[[action]]` tables define your own commands: they show up in the [command palette](11-command-palette.md), can be bound to keys, put on the [toolbar](13-toolbar.md), listed in the `new_tab_menu` and in the snippets palette. They are the equivalent of Windows Terminal's `actions` array.
 
 ## Contents
 
@@ -89,7 +89,7 @@ input = "git status\r"          # \r = Enter
 - Without a trailing `\r` the text is typed and left on the prompt: handy for commands you want to edit first.
 - The text goes through the normal input path: it respects **read-only** panes and is mirrored by **broadcast input**.
 - An empty `input` makes the action "not handled".
-- Actions with a string `input` appear in the [snippets sidebar](11-command-palette.md#snippets) and in the [suggestions](11-command-palette.md#suggestions) palette (`source = "tasks"`).
+- Actions with a string `input` appear in the [snippets palette](11-command-palette.md#snippets) and in the [suggestions](11-command-palette.md#suggestions) palette (`source = "tasks"`).
 
 ## multiple_actions
 
@@ -147,7 +147,7 @@ Both `command` and `action` are read as the command name. The names must be Term
 | Key | `keys`, or `[keys]` by `id` |
 | Toolbar | `toolbar = ["gs", ...]` by `id`, see [Toolbar](13-toolbar.md) |
 | New-tab dropdown | `[[new_tab_menu]]` entry `type = "action"`, `id = "..."` (built-in command names work too) |
-| Snippets sidebar / suggestions | `send_input` with a string `input` |
+| Snippets palette / suggestions | `send_input` with a string `input` |
 | Fragments | `[[action]]` tables in `fragments/*.toml` are merged in, see [Profiles](06-profiles.md) |
 
 ## Recipes

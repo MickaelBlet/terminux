@@ -43,6 +43,8 @@ export interface MenuItem {
 export interface MenuRequest {
   x: number;
   y: number;
+  /** Open upward: `y` is the menu's bottom edge (anchors at the bottom of the window). */
+  up?: boolean;
   groups: MenuItem[][];
 }
 

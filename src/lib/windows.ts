@@ -6,7 +6,7 @@ import { ProgressBarStatus } from "@tauri-apps/api/window";
 import type { ActionSpec } from "./commands";
 import * as tree from "./layout/tree";
 import { sanitizeTab, type TabSnapshot, type WindowSnapshot } from "./snapshot";
-import { SIDEBAR_VIEWS, type App, type NewPaneArgs, type Tab } from "./state.svelte";
+import type { App, NewPaneArgs, Tab } from "./state.svelte";
 import { setRootKey } from "./snippets";
 import { aggregateProgress } from "./taskbar";
 import { sessions } from "./term/session";
@@ -149,7 +149,6 @@ async function applyPayload(app: App, p: Payload) {
     if (before === 0) app.applyGroups(snap.groups);
     const active = snap.activeEditor ? app.tabs.findIndex((t) => t.kind === snap.activeEditor) : -1;
     app.gotoTab(active >= 0 ? active : target ? app.tabs.indexOf(target) : app.tabs.length - 1);
-    if (snap.sidebar && SIDEBAR_VIEWS.includes(snap.sidebar)) app.showSidebar(snap.sidebar);
   }
   if (p.actions?.length) {
     for (const a of p.actions) await app.run(a);
@@ -236,7 +235,6 @@ export async function snapshotWindow(app: App): Promise<WindowSnapshot> {
     activeTab: Math.max(0, termTabs.indexOf(app.tab!)),
     editors,
     activeEditor: cur === "config" || cur === "defaults" ? cur : undefined,
-    sidebar: app.sidebar,
     groups: app.groupsSnapshot(),
     bounds: await bounds(),
   };
@@ -270,8 +268,7 @@ function keepForReload(app: App) {
       activeTab: Math.max(0, tabs.length ? app.tabs.filter((t) => t.kind === "term").indexOf(app.tab!) : 0),
       editors,
       activeEditor: cur === "config" || cur === "defaults" ? cur : undefined,
-      sidebar: app.sidebar,
-      groups: app.groupsSnapshot(),
+        groups: app.groupsSnapshot(),
     };
     sessionStorage.setItem(RELOAD_KEY, JSON.stringify(snap));
   } catch (e) {

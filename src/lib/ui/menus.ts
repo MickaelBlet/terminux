@@ -58,8 +58,6 @@ export function paneMenu(app: App, paneId: string, x: number, y: number): MenuRe
   groups.push([
     act(app, "Find…", "find"),
     act(app, "Add scroll mark", "add_mark"),
-    act(app, "Explorer", "toggle_explorer_sidebar"),
-    act(app, "Source control (Git)", "toggle_git_sidebar"),
     act(app, "Clear buffer", "clear_buffer"),
     act(app, "Export text…", "export_buffer"),
   ]);
@@ -198,7 +196,7 @@ function tabGroupItems(app: App, index: number): MenuItem[] {
   ];
 }
 
-const POSITIONS: [TabPosition, string][] = [["top", "Top"], ["left", "Left"], ["right", "Right"]];
+const POSITIONS: [TabPosition, string][] = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 
 /** Reopen closed tab + tab position: shared by the tab menu and the tab bar menu. */
 function tabLayoutGroup(app: App): MenuItem[] {
@@ -209,7 +207,7 @@ function tabLayoutGroup(app: App): MenuItem[] {
       label: "Tab position",
       children: [POSITIONS.map(([p, label]) => ({ label, checked: pos === p, run: () => app.setTabPosition(p) }))],
     },
-    act(app, "Collapse vertical tabs", "toggle_vertical_tabs_collapsed", { checked: pos !== "top" && app.verticalCollapsed, disabled: pos === "top" }),
+    act(app, "Collapse vertical tabs", "toggle_vertical_tabs_collapsed", { checked: app.verticalTabs && app.verticalCollapsed, disabled: !app.verticalTabs }),
   ];
 }
 

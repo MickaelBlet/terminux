@@ -1,9 +1,10 @@
 mod cli;
 mod complete;
 mod config;
+#[cfg(all(windows, target_arch = "x86_64"))]
+mod conpty;
 mod dynamic_profiles;
 mod editor;
-mod git;
 mod pty;
 mod remote_files;
 mod session_store;
@@ -168,28 +169,6 @@ async fn remote_file_fetch(state: State<'_, AppState>, id: u32, path: String) ->
     state.remote_files.fetch(target, &path)
 }
 
-/// Git pane: run `git <args>` in `dir`, on the ssh host or in the WSL distro of pane `id`
-/// when it runs one (the subcommand and options are checked by `git::validate`).
-#[tauri::command]
-async fn git_run(
-    state: State<'_, AppState>,
-    id: Option<u32>,
-    dir: String,
-    args: Vec<String>,
-    stdin: Option<String>,
-) -> CmdResult<git::Output> {
-    let host = match id {
-        Some(id) => match state.pty.ssh_target(id) {
-            Some(t) => git::Host::Ssh(t),
-            None => state.pty.wsl_target(id).map_or(git::Host::Local, |(p, sel)| git::Host::Wsl(p, sel)),
-        },
-        None => git::Host::Local,
-    };
-    tauri::async_runtime::spawn_blocking(move || git::run(&host, &dir, &args, stdin))
-        .await
-        .map_err(err)?
-}
-
 /// Entries of directory `dir` for path completion: on the ssh host when pane `id` runs ssh.
 #[tauri::command]
 async fn path_complete(state: State<'_, AppState>, id: Option<u32>, dir: String) -> CmdResult<Vec<complete::Entry>> {
@@ -197,21 +176,6 @@ async fn path_complete(state: State<'_, AppState>, id: Option<u32>, dir: String)
         Some(target) => complete::list_remote(&target, &dir),
         None => complete::list_local(&dir),
     }
-}
-
-/// Explorer sidebar: entries of directory `dir`, on the ssh host or in the WSL distro of pane
-/// `id` when it runs one. Names and directory flags only.
-#[tauri::command]
-async fn dir_list(state: State<'_, AppState>, id: Option<u32>, dir: String) -> CmdResult<Vec<complete::Entry>> {
-    let ssh = id.and_then(|id| state.pty.ssh_target(id));
-    let wsl = if ssh.is_none() { id.and_then(|id| state.pty.wsl_target(id)) } else { None };
-    tauri::async_runtime::spawn_blocking(move || match (ssh, wsl) {
-        (Some(t), _) => complete::list_remote(&t, &dir),
-        (None, Some((p, sel))) => complete::list_wsl(&p, &sel, &dir),
-        _ => complete::list_local(&dir),
-    })
-    .await
-    .map_err(err)?
 }
 
 /// Write exported text to `path` (only when named in the config, e.g. an `export_buffer` action)
@@ -559,6 +523,8 @@ pub fn run() {
         print_help();
         return;
     }
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    conpty::init();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(second_instance))
         .plugin(tauri_plugin_opener::init())
@@ -627,8 +593,6 @@ pub fn run() {
             pty_ssh_resume,
             remote_file_fetch,
             path_complete,
-            dir_list,
-            git_run,
             window_init,
             window_new,
             window_send,

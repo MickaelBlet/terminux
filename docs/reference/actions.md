@@ -43,7 +43,7 @@ commands = [
 - A handler that cannot act returns "not handled" and the key press then reaches the terminal (for example `copy` without a selection sends `Ctrl+C` to the program).
 - While text is being edited (settings editor, palette, dialogs) only window-level commands stay active: `new_tab`, `new_window`, `close_tab`, `close_pane`, `close_window`, `next_tab`, `prev_tab`, `switch_to_tab`, `command_palette`, `open_settings`, `toggle_fullscreen`, `toggle_focus_mode`, `toggle_vertical_tabs`, `toggle_always_on_top`, `adjust_font_size`, `reset_font_size`, `quit`, `open_new_tab_dropdown`, `tab_search`, `restore_last_closed`, `quake_mode`, `global_summon`, `minimize_to_tray`, `identify_window`, `identify_windows`, `customize_toolbar`.
 - In `[keys]`, old pre-parity names are still accepted (listed under each command as *Legacy names*).
-- Terminux-specific additions with no Windows Terminal counterpart: `toggle_vertical_tabs`, `toggle_vertical_tabs_collapsed`, `save_snippet`, `open_cwd`, `open_file`, `customize_toolbar`, `toggle_sidebar`, `toggle_explorer_sidebar`, `toggle_git_sidebar`, `toggle_snippets_sidebar`, `equalize_panes`, `show_recent_commands`.
+- Terminux-specific additions with no Windows Terminal counterpart: `toggle_vertical_tabs`, `toggle_vertical_tabs_collapsed`, `save_snippet`, `open_cwd`, `open_file`, `customize_toolbar`, `show_snippets`, `equalize_panes`, `show_recent_commands`.
 
 ## Parameterised actions
 
@@ -230,7 +230,7 @@ Windows Terminal: `splitPane`.
 | `split` | string | `auto` | `auto` (direction with most room), `right`, `down`, `left`, `up`; also `vertical` (= right) and `horizontal` (= down). |
 | `split_mode` | string | none | `duplicate` copies the source pane's profile and settings. Without `profile`/`index` a split continues the source pane anyway. |
 | `size` | number | `0.5` | Share of the **new** pane, 0.05 to 0.95. |
-| `type` | string | terminal | `snippets` / `git`: toggle that [sidebar](../user-guide/18-sidebar.md) view instead of splitting (configs of older versions, where these were panes). |
+| `type` | string | terminal | `snippets`: open the [snippets palette](../user-guide/11-command-palette.md#snippets) instead of splitting; `git`: no-op (configs of older versions, where these were panes). |
 | `profile / index / commandline / starting_directory / tab_title / tab_color / color_scheme / suppress_application_title` |  |  | Same as `new_tab`. A split inherits the working directory of the pane it comes from unless `starting_directory` is given. |
 
 ```toml
@@ -967,6 +967,20 @@ Suggestions limited to recent commands (`show_suggestions` with `source = "recen
 ```toml
 [keys]
 show_recent_commands = "Ctrl+Alt+X"   # example binding
+```
+
+### show_snippets
+
+Open the [snippets](../user-guide/11-command-palette.md#snippets) palette: a temporary list of the `send_input` actions, filtered as you type; picking one sends it to the last focused terminal. A Terminux command.
+
+- Action: `show_snippets`
+- Label: Show snippets
+- Default keys: none
+- Legacy names: `toggle_sidebar`, `toggle_snippets_sidebar`, `open_snippets_pane`, `toggle_snippets_pane`
+
+```toml
+[keys]
+show_snippets = "Ctrl+Alt+X"   # example binding
 ```
 
 ### save_snippet
@@ -2239,68 +2253,6 @@ Kill the pane's process and start it again in the same pane.
 ```toml
 [keys]
 restart_connection = "Ctrl+Alt+X"   # example binding
-```
-
-### toggle_sidebar
-
-Open the [sidebar](../user-guide/18-sidebar.md) on its last used view, or close it. A Terminux command.
-
-- Action: `toggle_sidebar`
-- Label: Toggle sidebar
-- Default keys: none
-
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `view` | string | last used | `explorer`, `git` or `snippets`: show that view, or close the sidebar when it already shows it. |
-
-```toml
-[[action]]
-command = "toggle_sidebar"
-view = "snippets"
-keys = "Ctrl+Alt+S"
-```
-
-Named commands using it: [`toggle_explorer_sidebar`](#toggle_explorer_sidebar), [`toggle_git_sidebar`](#toggle_git_sidebar), [`toggle_snippets_sidebar`](#toggle_snippets_sidebar).
-
-### toggle_explorer_sidebar
-
-Show the Explorer view of the [sidebar](../user-guide/18-sidebar.md#explorer) (file tree of the last focused terminal's repository or directory; click a file to open it in the built-in editor), or close the sidebar when it already shows it.
-
-- Action: `toggle_sidebar`, `view = "explorer"` ([parameters](#toggle_sidebar))
-- Label: Toggle explorer sidebar (files)
-- Default keys: `Ctrl+Shift+E`
-
-```toml
-[keys]
-toggle_explorer_sidebar = "Ctrl+Alt+E"   # example binding
-```
-
-### toggle_git_sidebar
-
-Show the Git view of the [sidebar](../user-guide/18-sidebar.md#git) (source control: status, staging, commit, branches, sync, log, stashes for the last focused terminal), or close the sidebar when it already shows it.
-
-- Action: `toggle_sidebar`, `view = "git"` ([parameters](#toggle_sidebar))
-- Label: Toggle Git sidebar (source control)
-- Default keys: `Ctrl+Shift+G`
-- Legacy names: `toggle_git_pane`
-
-```toml
-[keys]
-toggle_git_sidebar = "Ctrl+Alt+G"   # example binding
-```
-
-### toggle_snippets_sidebar
-
-Show the Snippets view of the [sidebar](../user-guide/18-sidebar.md#snippets) (lists `send_input` actions; click to send), or close the sidebar when it already shows it.
-
-- Action: `toggle_sidebar`, `view = "snippets"` ([parameters](#toggle_sidebar))
-- Label: Toggle snippets sidebar
-- Default keys: none
-- Legacy names: `open_snippets_pane`, `toggle_snippets_pane`
-
-```toml
-[keys]
-toggle_snippets_sidebar = "Ctrl+Alt+X"   # example binding
 ```
 
 ### equalize_panes

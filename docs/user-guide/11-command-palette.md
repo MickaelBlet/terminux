@@ -103,13 +103,11 @@ Without shell integration and without `send_input` actions the palette shows "No
 
 ## Snippets
 
-A snippet is a `send_input` action. The **Snippets** view of the [sidebar](18-sidebar.md) lists them so you can click to send:
+A snippet is a `send_input` action. The **Snippets** palette lists them in a temporary modal, closed once you pick one or press `Escape`:
 
-![Snippets list beside a terminal](../images/snippets.svg)
-
-- Toggle it with [`toggle_snippets_sidebar`](../reference/actions.md#toggle_snippets_sidebar) (palette: "Toggle snippets sidebar"), or switch to it from the sidebar bar.
-- A filter box matches both the action name and the text it sends.
-- Clicking a snippet writes its `input` to the last focused terminal and focuses it. With no terminal you get a "No terminal." toast.
+- Open it with [`show_snippets`](../reference/actions.md#show_snippets): "Show snippets" in the command palette (`Ctrl+Shift+P`), a [toolbar](13-toolbar.md) button (`show_snippets`), or a key you bind.
+- Typing filters by name and by the text it sends.
+- Picking a snippet writes its `input` to the last focused terminal (of the active tab, or of the last terminal tab, e.g. from a settings tab) and focuses it. With no terminal you get a "No terminal." toast.
 - Only `[[action]]` entries with `command = "send_input"` and a string `input` are listed.
 - **Save as snippet**: [`save_snippet`](../reference/actions.md#save_snippet) saves the current selection, or the command line being typed when nothing is selected (needs [shell integration](10-shell-integration.md)), as a new `[[action]]`. It asks for a name and appends the block to `config.toml` just before the first `[keys]` / `[theme]` table:
 

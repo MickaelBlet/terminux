@@ -74,7 +74,7 @@ Core state:
 | `dark`, `ui` | Effective brightness and the resolved `UiLook` |
 | `fullscreen`, `focusMode`, `alwaysOnTop`, `windowFocused`, `windowName`, `windowId` | Window state |
 
-A pane is usually a terminal, but `PaneKind` also covers a diff view (`DiffPane.svelte`, `spec.diff`, opened in its own tab by the Git sidebar), a file editor pane (`FilePane.svelte`, `spec.file`) and the settings editor shown as a pane (`config` / `defaults`, see `open_settings_pane`). `Tab` fields: `id`, `kind`, `root` (layout tree), `active` (focused pane id), `zoom` (node shown alone), `name`, `color`, `broadcast`, `mru` (pane ids by recency), `group` (split selected with "move focus to parent").
+A pane is usually a terminal, but `PaneKind` also covers a file editor pane (`FilePane.svelte`, `spec.file`) and the settings editor shown as a pane (`config` / `defaults`, see `open_settings_pane`). `Tab` fields: `id`, `kind`, `root` (layout tree), `active` (focused pane id), `zoom` (node shown alone), `name`, `color`, `broadcast`, `mru` (pane ids by recency), `group` (split selected with "move focus to parent").
 
 Responsibilities, grouped as in the file:
 
@@ -284,7 +284,7 @@ Keeping the schema in sync is a manual step: see [adding-features.md](adding-fea
 ## Toolbar, snippets, themes
 
 - `toolbar.ts`: entries are command names (legacy names accepted), `[[action]]` ids or `"separator"`. `DEFAULT_TOOLBAR` is `duplicate_pane_right`, `duplicate_pane_down`, `toggle_pane_zoom`, `find`, `separator`, `open_settings`. `resolveToolbar` skips unknown entries (without removing them from the file) and collapses doubled separators; `moveEntry` reorders by display position while keeping hidden entries.
-- `snippets.ts`: "tasks" are `[[action]]` entries whose command is `send_input` with a string `input`; `saveSnippet` appends a new `[[action]]` block (before `[keys]`/`[theme]`) through `read_config`/`write_config`. `SnippetsPane.svelte` lists them.
+- `snippets.ts`: "tasks" are `[[action]]` entries whose command is `send_input` with a string `input`; `saveSnippet` appends a new `[[action]]` block (before `[keys]`/`[theme]`) through `read_config`/`write_config`. `snippetsPalette` (`ui/palettes.ts`, command `show_snippets`) lists them and sends to `app.recentTerminal`.
 - `schemes.ts`: 17 built-in schemes (`BUILTIN_SCHEMES`: Terminux, Dimidium, Ottosson, Campbell, Campbell Powershell, Vintage, One Half Dark, One Half Light, Solarized Dark, Solarized Light, Tango Dark, Tango Light, Dark+, VSCode Dark Modern, VSCode Light Modern, CGA, IBM 5153), `toTheme` (snake_case Windows Terminal color keys to xterm theme keys: `cursor_color` -> `cursor`, `purple` -> `magenta`, ...), `findScheme` (user first, case-insensitive), `schemeName`, color helpers.
 - `ui-theme.ts`: built-in application themes `dark`, `light`, `system`, `legacyDark`, `legacyLight`, `legacySystem` plus user `[[ui_theme]]`; `applyUiTheme` sets CSS custom properties and returns a `UiLook`.
 - `paste.ts` (`sanitizePaste`, `pasteWarning`; large paste threshold `LARGE_PASTE = 5 KiB`), `paths.ts` (`quotePath`, `translatePath`, `droppedPaths`), `audio.ts` (`playBell`, `fileUrl` through `read_binary`).
@@ -300,11 +300,9 @@ Components in `src/lib/ui/` (Svelte 5):
 | `VerticalTabs.svelte` / `VerticalGroupTabs.svelte` | Vertical tab panel (resizable, collapsible to icons); one list per tab group |
 | `GroupView.svelte` / `TabGroup.svelte` / `TabStrip.svelte` | Tab groups: split layout, one group (strip + tab bodies + drop hint), a group's tab strip (with several groups the `TabBar` keeps only the title) |
 | `SplitView.svelte` | Recursive split rendering with draggable separators |
-| `Sidebar.svelte` | Window sidebar (`app.sidebar`, `sidebarSide`, `sidebarWidth`; `toggle_sidebar`): view bar, resize grip, `ExplorerPane` (read-only tree via the `dir_list` IPC command, pure helpers in `explorer.ts`), `GitPane` (git via the `git_run` IPC command, `git.ts` parsers, `ui/git/run.ts`) or `SnippetsPane`; all work on `app.recentTerminal` |
-| `TerminalPane.svelte` | A pane leaf: by `PaneInfo.kind` it renders a terminal (attaches `TermSession` to the DOM, background image, zoom badge, search bar), `DiffPane`, `FilePane` or `ConfigEditor` |
+| `TerminalPane.svelte` | A pane leaf: by `PaneInfo.kind` it renders a terminal (attaches `TermSession` to the DOM, background image, zoom badge, search bar), `FilePane` or `ConfigEditor` |
 | `SearchBar.svelte` | Find UI (regex, case, whole word, match count) |
-| `SnippetsPane.svelte` | Snippets (saved `send_input` actions) as a pane type |
-| `Palette.svelte` | Command palette, tab search, scheme picker, suggestions; nested items, live preview, command-line mode |
+| `Palette.svelte` | Command palette, tab search, scheme picker, suggestions, snippets; nested items, live preview, command-line mode |
 | `Menu.svelte` | Context menus (pane, tab, tab bar, toolbar, new-tab dropdown) |
 | `Overlays.svelte` | Confirm/prompt dialog, toasts, MRU tab switcher, tab color picker, About, window identification |
 | `ConfigEditor.svelte` | CodeMirror TOML editor (settings TOML view, defaults, settings pane) |

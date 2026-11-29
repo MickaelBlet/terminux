@@ -12,4 +12,5 @@ it("drops side panes of older versions", () => {
   expect(dropPanes(t, ["git", "snippets"])).toEqual({ ...t, root: { kind: "pane", id: "a" }, panes: [t.panes[0]], active: "a" });
   expect(dropPanes({ ...t, panes: [pane("a", "snippets"), pane("g", "git")] }, ["git", "snippets"])).toBeNull();
   expect(dropPanes(t, ["snippets"])).toBe(t);
+  expect(dropPanes({ ...t, panes: [pane("a", "diff"), pane("g", "term")] }, ["git", "snippets", "diff"])?.panes).toEqual([pane("g", "term")]);
 });

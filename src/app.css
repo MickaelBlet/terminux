@@ -276,3 +276,23 @@ kbd {
   box-shadow: 0 2px 8px var(--shadow);
   white-space: nowrap;
 }
+
+/* Tab strips: thin scrollbar along the top edge (see ui/top-scrollbar.ts). */
+.top-scrollbar {
+  position: absolute;
+  height: 3px;
+  z-index: 3;
+  cursor: default;
+}
+.top-scrollbar[hidden] {
+  display: none;
+}
+.top-scrollbar-thumb {
+  height: 100%;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.35);
+}
+.top-scrollbar:hover .top-scrollbar-thumb,
+.top-scrollbar.active .top-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.6);
+}

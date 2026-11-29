@@ -78,9 +78,10 @@ Names from before Windows Terminal parity are still accepted in `[keys]` and map
 | `font_reset` | `reset_font_size` |
 | `open_config` | `open_settings` |
 | `open_config_external` | `open_settings_file` |
-| `open_snippets_pane` | `toggle_snippets_sidebar` |
-| `toggle_snippets_pane` | `toggle_snippets_sidebar` |
-| `toggle_git_pane` | `toggle_git_sidebar` |
+| `open_snippets_pane` | `show_snippets` |
+| `toggle_snippets_pane` | `show_snippets` |
+| `toggle_sidebar` | `show_snippets` |
+| `toggle_snippets_sidebar` | `show_snippets` |
 | `focus_left` | `move_focus_left` |
 | `resize_left` | `resize_pane_left` |
 | `focus_right` | `move_focus_right` |
@@ -167,8 +168,6 @@ Every command with default keys. All other commands (`toggle_focus_mode`, `toggl
 | [`move_pane_right`](actions.md#move_pane_right) | `Ctrl+Alt+Shift+Right` |
 | [`move_pane_up`](actions.md#move_pane_up) | `Ctrl+Alt+Shift+Up` |
 | [`move_pane_down`](actions.md#move_pane_down) | `Ctrl+Alt+Shift+Down` |
-| [`toggle_explorer_sidebar`](actions.md#toggle_explorer_sidebar) | `Ctrl+Shift+E` |
-| [`toggle_git_sidebar`](actions.md#toggle_git_sidebar) | `Ctrl+Shift+G` |
 
 ### Clipboard and selection
 
@@ -216,7 +215,6 @@ Mouse wheel (not rebindable, toggled by [`scroll_to_zoom`](configuration.md#scro
 | Exited pane | `Enter` restarts the process, `Ctrl+D` closes the pane |
 | Mouse | `Alt+drag` rectangular selection, `Ctrl`/`Shift`+right click opens the pane menu, `Shift` held bypasses applications that grab the mouse |
 | Settings (UI or TOML editor) | `Ctrl+S` save, `Ctrl+F` find, `Ctrl+A` select all, `Ctrl+Space` completion |
-| Diff tab | `n`/`F7` and `p`/`Shift+F7` next / previous change, `]`/`[` next / previous file, `u` unified ⇄ split, `w` wrap, `+`/`-` context, `r` refresh, `Ctrl+F` or `/` find, `Escape` clear selection / close search (see [Diff tab](../user-guide/18-sidebar.md#diff-tab)) |
 
 ## Global (OS-level) shortcuts
 

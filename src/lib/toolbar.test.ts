@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS, commandIcon, parseUserActions } from "./commands";
-import { canonicalEntry, DEFAULT_TOOLBAR, moveEntry, resolveToolbar, toolbarEntries } from "./toolbar";
+import { canonicalEntry, DEFAULT_TOOLBAR, minChildWidth, moveEntry, resolveToolbar, toolbarCrowded, toolbarEntries, toolbarMode } from "./toolbar";
 import { ICONS } from "./ui/icons";
 
 const actions = parseUserActions([{ id: "ls", name: "List", command: "send_input", input: "ls\r" }]);
@@ -47,5 +47,27 @@ describe("toolbar", () => {
     expect(moveEntry(raw, items, 0, 2)).toEqual(["nope", "copy", "paste", "find"]);
     expect(moveEntry(raw, items, 2, 0)).toEqual(["paste", "find", "nope", "copy"]);
     expect(moveEntry(raw, items, 1, 1)).toBeNull();
+  });
+});
+
+describe("toolbar drawer", () => {
+  it("parses toolbar_mode", () => {
+    expect(toolbarMode(undefined)).toBe("auto");
+    expect(toolbarMode("Drawer")).toBe("drawer");
+    expect(toolbarMode("inline")).toBe("inline");
+    expect(toolbarMode("bogus")).toBe("auto");
+  });
+
+  it("measures the minimum of flexible tabs only", () => {
+    expect(minChildWidth(1, 1, 90, 200)).toBe(90);
+    expect(minChildWidth(1, 1, 90, 60)).toBe(60);
+    expect(minChildWidth(0, 0, 0, 140)).toBe(140);
+  });
+
+  it("folds when tabs at their minimum and the toolbar do not fit", () => {
+    expect(toolbarCrowded(500, 150, 700)).toBe(false);
+    expect(toolbarCrowded(560, 150, 700)).toBe(true);
+    expect(toolbarCrowded(546, 150, 700, true)).toBe(true); // hysteresis while folded
+    expect(toolbarCrowded(540, 150, 700, true)).toBe(false);
   });
 });

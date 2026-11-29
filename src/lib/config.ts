@@ -171,6 +171,8 @@ export interface Config {
   // Appearance
   app_theme?: string;
   tab_width_mode?: string;
+  /** "auto" (default) | "inline" | "drawer": toolbar folded behind a button. */
+  toolbar_mode?: string;
   /** Where a truncated tab title is cut: "end" (default) | "start" (keeps the right part). */
   tab_title_ellipsis?: string;
   tab_position?: string;
@@ -182,27 +184,6 @@ export interface Config {
   show_zoom_badge?: boolean;
   /** "never" | "multiple" | "always" (booleans accepted). */
   show_pane_title_bar?: string | boolean;
-  /** Window sidebar (Explorer, Git, snippets): "left" | "right" (default). */
-  sidebar_position?: string;
-  /** Initial sidebar width in px (default 300; resizable). */
-  sidebar_width?: number;
-  /** Explorer sidebar: list dotfiles (default true; .git is never listed). */
-  explorer_show_hidden?: boolean;
-  /** Git sidebar: status polling interval in seconds while the window is focused (0: off, default 5). */
-  git_pane_refresh_interval?: number;
-  /** Git sidebar: list untracked files (default true). */
-  git_pane_show_untracked?: boolean;
-  /** Diff tab defaults (each can be changed per tab from its toolbar). */
-  diff_view_mode?: "unified" | "split";
-  diff_ignore_whitespace?: "none" | "change" | "all";
-  diff_ignore_blank_lines?: boolean;
-  diff_context_lines?: number;
-  diff_algorithm?: "default" | "minimal" | "patience" | "histogram";
-  diff_detect_renames?: boolean;
-  diff_word_highlight?: boolean;
-  diff_syntax_highlight?: boolean;
-  diff_word_wrap?: boolean;
-  diff_line_numbers?: boolean;
   show_terminal_title_in_titlebar?: boolean;
   always_on_top?: boolean;
   disable_animations?: boolean;

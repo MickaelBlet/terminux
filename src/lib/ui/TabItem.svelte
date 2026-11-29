@@ -8,7 +8,7 @@
   import Icon from "./Icon.svelte";
   import TabLead from "./TabLead.svelte";
 
-  let { t, drag, variant = "equal", side = "left" }: { t: Tab; drag: TabDrag; variant?: TabVariant; side?: "left" | "right" } = $props();
+  let { t, drag, variant = "equal", side = "left" }: { t: Tab; drag: TabDrag; variant?: TabVariant; side?: "left" | "right" | "bottom" } = $props();
 
   const i = $derived(app.tabs.indexOf(t));
   const f = $derived(tabInfo(app, t, i));
@@ -53,6 +53,7 @@
   class="tab {variant}"
   class:vertical
   class:right={vertical && side === "right"}
+  class:bottom={!vertical && side === "bottom"}
   class:active
   class:current
   class:drag-live={live}
@@ -199,6 +200,16 @@
   .tab:not(.vertical).active::before {
     padding-bottom: 0;
   }
+  /* Bottom strip: everything mirrored, the open side faces the terminal above. */
+  .tab.bottom {
+    border-radius: 0 0 var(--tab-radius, 6px) var(--tab-radius, 6px);
+    border-top: none;
+    border-bottom: 4px solid transparent;
+  }
+  .tab.bottom.active::before {
+    padding-bottom: 1.5px;
+    padding-top: 0;
+  }
   .tab.vertical.active::before {
     padding-right: 0;
   }
@@ -223,6 +234,10 @@
     border-radius: 0;
     top: auto;
     height: 2px;
+  }
+  :global(html[data-tab-indicator="underline"]) .tab.bottom.active::before {
+    top: 0;
+    bottom: auto;
   }
   :global(html[data-tab-indicator="underline"]) .tab.vertical.active::before {
     top: 0;

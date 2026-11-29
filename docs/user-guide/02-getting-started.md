@@ -38,7 +38,7 @@ Terminux draws its own title bar (the native frame is disabled), so everything l
 | Panes | The terminals. A thin split line separates panes; drag it to resize. |
 | Window title | `<active tab title> - Terminux` (see [`show_terminal_title_in_titlebar`](../reference/configuration.md#show_terminal_title_in_titlebar)). |
 
-The tab bar can also be a vertical panel on the left or right ([`tab_position`](../reference/configuration.md#tab_position)); see [Vertical tabs](03-tabs.md#vertical-tabs). Hide all chrome with focus mode (`toggle_focus_mode`) or go fullscreen with `F11`.
+The tab bar can also sit at the bottom or be a vertical panel on the left or right ([`tab_position`](../reference/configuration.md#tab_position)); see [Vertical tabs](03-tabs.md#vertical-tabs). Hide all chrome with focus mode (`toggle_focus_mode`) or go fullscreen with `F11`.
 
 Small indicators on a tab: a bell icon (a pane rang the bell while unfocused), a dot (new output in a background tab), a lock (a pane is read-only), a broadcast icon (input is mirrored to all panes), a number (pane count; a zoom icon beside it when a pane is zoomed) and a progress ring (OSC 9;4 progress from the running program).
 

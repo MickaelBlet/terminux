@@ -22,7 +22,7 @@ import { applyCompletion, commonPrefix, completionQuery, filterEntries, separato
 import { baseName } from "./file-langs";
 import { dropPanes, type PaneSnapshot, type TabSnapshot } from "./snapshot";
 import type { GroupsSnapshot } from "./layout/groups";
-import type { DiffSpec, PaneSpec, Resolved } from "./term/appearance";
+import type { PaneSpec, Resolved } from "./term/appearance";
 import { sessionByPty, sessions, TermSession, type Restore, type SessionHooks } from "./term/session";
 import { applyUiTheme, isDarkTheme, type UiLook } from "./ui-theme";
 import type { Completion, DialogRequest, MenuRequest, PaletteView, Toast } from "./ui/types";
@@ -32,10 +32,7 @@ import { setRootKey, tomlStringArray } from "./config-edit";
 import * as windows from "./windows";
 
 /** "config" / "defaults": the settings editor shown as a pane. */
-export type PaneKind = "term" | "diff" | "file" | "config" | "defaults";
-/** Views of the window sidebar. */
-export type SidebarView = "explorer" | "git" | "snippets";
-export const SIDEBAR_VIEWS: SidebarView[] = ["explorer", "git", "snippets"];
+export type PaneKind = "term" | "file" | "config" | "defaults";
 export const isEditorPane = (k: PaneKind | undefined): k is "config" | "defaults" => k === "config" || k === "defaults";
 
 export interface PaneInfo {
@@ -109,13 +106,10 @@ const DIRECTIONS: Direction[] = ["left", "right", "up", "down"];
 const EDITOR_PANES = { config: "config", defaults: "defaults" } as const;
 const MAX_CLOSED = 20;
 
-export type TabPosition = "top" | "left" | "right";
+export type TabPosition = "top" | "bottom" | "left" | "right";
 
 export const VERTICAL_TAB_MIN = 120;
 export const VERTICAL_TAB_MAX = 480;
-export const SIDEBAR_MIN = 180;
-export const SIDEBAR_MAX = 900;
-const clampSidebar = (px: number) => Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Number.isFinite(px) ? px : 300)));
 const clampWidth = (px: number) =>
   Math.round(Math.min(VERTICAL_TAB_MAX, Math.max(VERTICAL_TAB_MIN, Number.isFinite(px) ? px : 200)));
 
@@ -139,7 +133,7 @@ function lsSet(key: string, v: unknown) {
 /** Pre-sync storage of UI toolbar edits; migrated into config.toml once. */
 const LEGACY_TOOLBAR_KEY = "terminux.toolbar";
 
-const asTabPosition = (v: string | null): TabPosition | null => (v === "top" || v === "left" || v === "right" ? v : null);
+const asTabPosition = (v: string | null): TabPosition | null => (v === "top" || v === "bottom" || v === "left" || v === "right" ? v : null);
 
 export class App {
   config = $state<Config>(FALLBACK_CONFIG);
@@ -191,13 +185,6 @@ export class App {
   private toolbarQueue: Promise<void> = Promise.resolve();
   alwaysOnTop = $state(false);
   windowFocused = $state(true);
-  /** Open sidebar view (window-wide), null when closed. */
-  sidebar = $state<SidebarView | null>(null);
-  private sidebarLast: SidebarView = (lsGet("terminux.sidebarView", "string") as SidebarView | null) ?? "git";
-  private sidebarWidthOverride = $state<number | null>(lsGet("terminux.sidebarWidth", "number"));
-  private sidebarSideOverride = $state<string | null>(lsGet("terminux.sidebarSide", "string"));
-  /** Bumped when a shell-integrated command ends (Git sidebar refresh). */
-  commandsDone = $state(0);
   windowName = $state<string | null>(null);
   windowId = $state(1);
   /** Text of the "identify window" overlay. */
@@ -209,7 +196,7 @@ export class App {
   /** Mounted file editor panes, by pane id. */
   paneEditors = new Map<string, { focus(): void; goto(line?: number, col?: number): void }>();
   /** Set by TabBar: where the new-tab dropdown opens. */
-  dropdownAnchor: (() => { x: number; y: number }) | null = null;
+  dropdownAnchor: (() => { x: number; y: number; up?: boolean }) | null = null;
   private closed: Closed[] = [];
   private tabMru: string[] = [];
   private paneSeq = 0;
@@ -381,49 +368,15 @@ export class App {
 
   get tabPosition(): TabPosition {
     if (this.tabPositionOverride) return this.tabPositionOverride;
-    const p = (this.config.tab_position ?? "top").toLowerCase();
-    return p === "left" || p === "right" ? p : "top";
+    return asTabPosition((this.config.tab_position ?? "top").toLowerCase()) ?? "top";
   }
 
-  // ---------- sidebar ----------
-
-  get sidebarSide(): "left" | "right" {
-    const s = (this.sidebarSideOverride ?? this.config.sidebar_position ?? "right").toLowerCase();
-    return s === "left" ? "left" : "right";
+  /** Tabs in the left/right side panel. */
+  get verticalTabs(): boolean {
+    return this.tabPosition === "left" || this.tabPosition === "right";
   }
 
-  setSidebarSide(side: "left" | "right") {
-    this.sidebarSideOverride = side;
-    lsSet("terminux.sidebarSide", side);
-  }
-
-  get sidebarWidth(): number {
-    return clampSidebar(this.sidebarWidthOverride ?? this.config.sidebar_width ?? 300);
-  }
-
-  setSidebarWidth(px: number) {
-    this.sidebarWidthOverride = clampSidebar(px);
-    lsSet("terminux.sidebarWidth", this.sidebarWidthOverride);
-  }
-
-  /** Show `view` (the last one when omitted); closes the sidebar when it already shows it. */
-  toggleSidebar(view?: SidebarView) {
-    const v = view ?? this.sidebarLast;
-    this.showSidebar(this.sidebar === v ? null : v);
-  }
-
-  showSidebar(view: SidebarView | null) {
-    this.sidebar = view;
-    if (view) {
-      this.sidebarLast = view;
-      lsSet("terminux.sidebarView", view);
-    } else {
-      const id = this.activePane;
-      if (id) queueMicrotask(() => (sessions.get(id)?.focus(), this.paneEditors.get(id)?.focus()));
-    }
-  }
-
-  /** Terminal pane the sidebar works on: last focused one of the active tab, else of the last terminal tab. */
+  /** Terminal pane snippets are sent to: last focused one of the active tab, else of the last terminal tab. */
   get recentTerminal(): string | undefined {
     const inTab = (t: Tab | undefined) => t?.mru.find((p) => sessions.has(p)) ?? (t ? tree.paneIds(t.root).find((p) => sessions.has(p)) : undefined);
     const found = inTab(this.tab);
@@ -437,11 +390,11 @@ export class App {
     return undefined;
   }
 
-  /** top ↔ vertical (configured side, else left). */
+  /** horizontal ↔ vertical (configured side, else left; back to the configured edge, else top). */
   toggleVerticalTabs() {
     const cfg = (this.config.tab_position ?? "").toLowerCase();
     const side: TabPosition = cfg === "right" ? "right" : "left";
-    this.setTabPosition(this.tabPosition === "top" ? side : "top");
+    this.setTabPosition(this.verticalTabs ? (cfg === "bottom" ? "bottom" : "top") : side);
   }
 
   setTabPosition(p: TabPosition) {
@@ -594,7 +547,6 @@ export class App {
     const p = this.panes[id];
     if (!p) return "";
     if (p.name) return p.name;
-    if (p.kind === "diff") return p.spec.diff?.title ?? "Diff";
     if (p.kind === "config") return "Settings" + (this.configDirty ? " ●" : "");
     if (p.kind === "defaults") return "Default settings";
     if (p.kind === "file") return baseName(p.spec.remoteLabel ?? p.spec.file ?? "") + (p.dirty ? " ●" : "");
@@ -849,21 +801,6 @@ export class App {
     });
   }
 
-  /** Diff in its own tab; the window's diff tab is reused while it is open. */
-  openDiff(diff: DiffSpec) {
-    const existing = Object.values(this.panes).find((p) => p.kind === "diff" && this.tabOf(p.id));
-    if (existing) {
-      existing.spec = { ...existing.spec, diff };
-      this.focusPane(existing.id);
-      return;
-    }
-    const id = this.addPaneInfo("diff", { profileId: this.config.default_profile, diff }).id;
-    this.insertTab({
-      id: tree.newId("t"), kind: "term", root: tree.pane(id), active: id, zoom: null,
-      name: null, color: null, broadcast: false, mru: [id], group: null, groupId: this.activeGroup,
-    });
-  }
-
   /** Ask before dropping unsaved file editor changes. */
   private async confirmUnsaved(ids: string[]): Promise<boolean> {
     const dirty = ids.map((id) => this.panes[id]).filter((p) => (p?.kind === "file" && p.dirty) || (p?.kind === "config" && this.configDirty));
@@ -888,7 +825,6 @@ export class App {
   private commandFinished(id: string, code: number | undefined, ms: number, text: string | undefined) {
     const p = this.panes[id];
     if (!p) return;
-    this.commandsDone++;
     const focused = document.hasFocus();
     if (!shouldAlertCommand(ms, this.config.notify_command_finished ?? 10, this.isVisible(id), focused)) return;
     const failed = code !== undefined && code !== 0;
@@ -1071,8 +1007,8 @@ export class App {
   }
 
   adoptTab(snap: TabSnapshot, at = this.tabs.length, focus = true, group?: string): Tab | null {
-    // Snippets / git panes of older versions are sidebar views now.
-    const kept = dropPanes(snap, ["snippets", "git"]);
+    // Snippets / git panes and diff tabs of older versions are gone (snippets is a palette).
+    const kept = dropPanes(snap, ["snippets", "git", "diff"]);
     if (!kept) return null;
     snap = kept;
     if (!snap.panes.length) return null;
@@ -1420,10 +1356,10 @@ export class App {
     const source = this.panes[t.active];
     const side = this.splitSide(a.split, t.active);
     let id: string;
-    // Former side panes (configs written for older versions): now sidebar views.
-    const view = norm(a.type) === "snippets" ? "snippets" : norm(a.type) === "git" ? "git" : null;
-    if (view) {
-      this.toggleSidebar(view);
+    // Former side panes (configs written for older versions): snippets is a palette now.
+    const type = norm(a.type);
+    if (type === "snippets" || type === "git") {
+      if (type === "snippets") this.run({ command: "show_snippets" });
       return true;
     } else {
       const inheritCwd = (await sessions.get(t.active)?.cwdNow()) ?? null;

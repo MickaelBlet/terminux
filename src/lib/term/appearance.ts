@@ -1,5 +1,4 @@
 // Effective settings of a pane: root (legacy) ⊕ [defaults] ⊕ profile ⊕ per-pane overrides.
-import type { DiffOptions } from "../diff";
 import type { ITerminalOptions, ITheme } from "@xterm/xterm";
 import {
   findProfile,
@@ -14,27 +13,6 @@ import { findScheme, luminance, schemeName, toTheme, withAlpha, DEFAULT_SCHEME }
 import { scrollbarLook, type ScrollbarLook } from "./scrollbar";
 
 /** What a pane runs and how it deviates from its profile. Serializable. */
-export interface DiffSpec {
-  /** Repository root. */
-  root: string;
-  /** Terminal pane whose host (local, ssh, wsl) runs git; the tab's last terminal when gone. */
-  source?: string;
-  title: string;
-  /** File diff (repo-relative), against the index or HEAD (`staged`). */
-  path?: string;
-  staged?: boolean;
-  /** Commit or stash to show. */
-  commit?: string;
-  stash?: string;
-  /** Compare `base` with `target` (a ref), or with the working tree when `target` is unset; `path` limits it to a file. */
-  base?: string;
-  target?: string;
-  /** Source shown before a compare was picked in the diff tab (restored by "Reset"). */
-  origin?: Omit<DiffSpec, "origin" | "options" | "root" | "source">;
-  /** Per-tab view options, over the `diff_*` config defaults. */
-  options?: Partial<DiffOptions>;
-}
-
 export interface PaneSpec {
   profileId: string;
   commandline?: string;
@@ -53,8 +31,6 @@ export interface PaneSpec {
   remoteLabel?: string;
   line?: number;
   col?: number;
-  /** Diff pane: what to show (re-fetched with git on mount). */
-  diff?: DiffSpec;
   /** Runtime overrides (adjust_opacity, toggle_shader_effects, adjust_font_size with pane = true). */
   opacity?: number;
   retro?: boolean;

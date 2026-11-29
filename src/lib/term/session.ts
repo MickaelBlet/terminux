@@ -20,6 +20,7 @@ import { WHEEL_DOWN, WHEEL_LEFT, WHEEL_RIGHT, WHEEL_UP, encodeWheel, sgrModeChan
 import { fileLinkProvider } from "./file-link-provider";
 import { hideLinkTooltip, showLinkTooltip } from "./link-tooltip";
 import { resolveFilePath, type FileLink } from "../file-links";
+import { KittyKeyboard, encodeModifiedEnter, kittyModifiers } from "./kitty-keyboard";
 
 export interface SessionHooks {
   /** Window-level inputs of the appearance resolution. */
@@ -143,6 +144,7 @@ export class TermSession {
   private skipViewportPush = false;
   /** App requested SGR mouse encoding (DECSET 1006/1016); xterm does not expose it. */
   private sgrMouse = false;
+  private kittyKeys = new KittyKeyboard();
   private wheelPartial = 0;
   private highlights: IDecoration[] = [];
   private renderer: { kind: Renderer; addon: WebglAddon | CanvasAddon | null } = { kind: "dom", addon: null };
@@ -282,13 +284,35 @@ export class TermSession {
       this.sgrMouse = sgrModeChange(params, false, this.sgrMouse);
       return false;
     });
+    // kitty keyboard protocol: flags push/pop/set and the `CSI ? u` query.
+    for (const prefix of ["?", ">", "<", "="]) {
+      t.parser.registerCsiHandler({ prefix, final: "u" }, (params) => {
+        const nums = params.map((p) => (typeof p === "number" ? p : p[0] ?? 0));
+        const reply = this.kittyKeys.handle(t.buffer.active.type, prefix, nums);
+        if (reply && !this.exited) this.write(reply);
+        return reply !== null;
+      });
+    }
+    t.parser.registerEscHandler({ final: "c" }, () => {
+      this.kittyKeys.reset();
+      return false;
+    });
     t.attachCustomKeyEventHandler((e) => {
       if (e.type !== "keydown") return true;
-      // Shift+Enter: ESC CR, a newline instead of submit in programs that support it.
-      if (e.key === "Enter" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-        this.input("\x1b\r");
-        return false;
+      if (e.key === "Enter") {
+        // With kitty keyboard enhancements: CSI 13;mods u (Shift/Ctrl/Alt+Enter).
+        const seq = encodeModifiedEnter(this.kittyKeys.flags(t.buffer.active.type), kittyModifiers(e));
+        if (seq) {
+          e.preventDefault();
+          this.input(seq);
+          return false;
+        }
+        // Shift+Enter: ESC CR, a newline instead of submit in programs that support it.
+        if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault();
+          this.input("\x1b\r");
+          return false;
+        }
       }
       return true;
     });

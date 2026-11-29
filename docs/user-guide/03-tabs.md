@@ -198,6 +198,14 @@ A title too long for its tab is cut with an ellipsis on the right; `tab_title_el
 tab_title_ellipsis = "start"
 ```
 
+## Bottom tabs
+
+[`tab_position`](../reference/configuration.md#tab_position) = `"bottom"` moves the tab strip under the terminal (one strip per tab group). The title bar stays on top with the current tab's title, the toolbar and the window buttons; the new-tab buttons sit at the end of the strip and the profile dropdown opens upward.
+
+```toml
+tab_position = "bottom"
+```
+
 ## Vertical tabs
 
 Put the tab list in a side panel with [`tab_position`](../reference/configuration.md#tab_position) = `"left"` or `"right"`. The title bar stays on top (new-tab buttons, toolbar, window buttons) while tabs stack vertically.
@@ -212,8 +220,8 @@ vertical_tabs_collapsed = false   # start as an icon strip
 
 | Goal | How |
 | --- | --- |
-| Toggle between top and the side | `toggle_vertical_tabs` (palette; no default key). Goes to the side set in `tab_position`, or to the left if it is `top`. |
-| Choose top / left / right | Right-click the tab bar or a tab, then "Tab position". |
+| Toggle between top/bottom and the side | `toggle_vertical_tabs` (palette; no default key). Goes to the side set in `tab_position`, or to the left; back to `bottom` if configured, else `top`. |
+| Choose top / bottom / left / right | Right-click the tab bar or a tab, then "Tab position". |
 | Collapse to icons | The panel's collapse button, tab menu "Collapse vertical tabs", or `toggle_vertical_tabs_collapsed`. |
 | Resize | Drag the panel's inner edge. Width is kept between 120 and 480 px. Double-click the edge to fit the longest tab title. |
 
@@ -303,7 +311,7 @@ Right-click a tab:
 | [`tab_switcher_mode`](../reference/configuration.md#tab_switcher_mode) | `in_order`, `mru`, `disabled` |
 | [`tab_width_mode`](../reference/configuration.md#tab_width_mode) | `equal`, `title_length`, `compact` |
 | [`tab_title_ellipsis`](../reference/configuration.md#tab_title_ellipsis) | `end` (default) or `start`: which side a long title is cut on |
-| [`tab_position`](../reference/configuration.md#tab_position) | `top`, `left`, `right` |
+| [`tab_position`](../reference/configuration.md#tab_position) | `top`, `bottom`, `left`, `right` |
 | [`vertical_tab_width`](../reference/configuration.md#vertical_tab_width), [`vertical_tabs_collapsed`](../reference/configuration.md#vertical_tabs_collapsed) | Vertical panel defaults |
 | [`show_tabs_fullscreen`](../reference/configuration.md#show_tabs_fullscreen) | Keep the tab bar visible in fullscreen |
 | [`confirm_close_all_tabs`](../reference/configuration.md#confirm_close_all_tabs) | Ask before closing a window with several tabs |
