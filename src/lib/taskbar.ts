@@ -14,6 +14,18 @@ export function aggregateProgress(list: (Progress | null | undefined)[]): Progre
   return best;
 }
 
+export interface LauncherEntry {
+  progress: Progress | null;
+  urgent: boolean;
+  count: number;
+}
+
+/** Window state for Linux docks: pane progress, else the unseen finished-command result (full bar). */
+export function launcherEntry(list: (Progress | null | undefined)[], flash: 1 | 2 | null, urgent: boolean, count: number): LauncherEntry {
+  const progress = aggregateProgress(list) ?? (flash ? { state: flash, value: 100 } : null);
+  return { progress, urgent, count };
+}
+
 /** A finished command alerts when it ran at least `thresholdSec` (0: off) and the user could not see it end. */
 export function shouldAlertCommand(durationMs: number, thresholdSec: number | undefined, visible: boolean, focused: boolean): boolean {
   const t = Number(thresholdSec ?? 0);

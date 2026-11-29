@@ -147,7 +147,9 @@ export class App {
   groupActive = $state<Record<string, string>>({});
   panes = $state<Record<string, PaneInfo>>({});
   /** Taskbar progress shown after a command finished unseen (1 success, 2 error), until the window is focused. */
-  taskbarFlash: 1 | 2 | null = null;
+  taskbarFlash = $state<1 | 2 | null>(null);
+  /** Attention requested (bell / finished command while unfocused), until the window is focused. */
+  attention = $state(false);
   palette = $state.raw<PaletteView | null>(null);
   menu = $state.raw<MenuRequest | null>(null);
   dialog = $state.raw<DialogRequest | null>(null);
@@ -819,6 +821,7 @@ export class App {
   /** Flash the taskbar entry (cleared when the window gets focus). */
   requestAttention() {
     const type = attentionType(this.config.taskbar_attention) === "critical" ? UserAttentionType.Critical : UserAttentionType.Informational;
+    this.attention = true;
     getCurrentWindow().requestUserAttention(type).catch(() => {});
   }
 

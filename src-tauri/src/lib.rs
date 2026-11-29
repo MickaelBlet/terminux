@@ -5,6 +5,7 @@ mod config;
 mod conpty;
 mod dynamic_profiles;
 mod editor;
+mod launcher_entry;
 mod pty;
 mod remote_files;
 mod session_store;
@@ -41,6 +42,12 @@ fn err(e: impl std::fmt::Display) -> String {
 #[tauri::command]
 fn frontend_log(level: String, msg: String) {
     eprintln!("[frontend:{level}] {msg}");
+}
+
+/// Taskbar progress / urgency / badge of the calling window (Unity LauncherEntry on Linux).
+#[tauri::command]
+fn launcher_entry_update(window: WebviewWindow, entries: State<launcher_entry::LauncherEntries>, state: launcher_entry::EntryState) {
+    entries.set(window.label(), Some(state));
 }
 
 #[tauri::command]
@@ -540,6 +547,7 @@ pub fn run() {
             open_files: editor::OpenFiles::default(),
             remote_files: Default::default(),
         })
+        .manage(launcher_entry::LauncherEntries::default())
         .setup(move |app| {
             let handle = app.handle().clone();
             match watch_config(&handle) {
@@ -560,12 +568,14 @@ pub fn run() {
                 tauri::WindowEvent::Destroyed => {
                     app.state::<AppState>().pty.kill_owned(window.label());
                     windows::destroyed(app, window.label());
+                    app.state::<launcher_entry::LauncherEntries>().set(window.label(), None);
                 }
                 _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![
             frontend_log,
+            launcher_entry_update,
             get_config,
             open_config,
             config_path,

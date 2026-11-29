@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateProgress, attentionType, formatDuration, shouldAlertCommand } from "./taskbar";
+import { aggregateProgress, attentionType, formatDuration, launcherEntry, shouldAlertCommand } from "./taskbar";
 
 describe("aggregateProgress", () => {
   it("returns null without progress", () => {
@@ -42,4 +42,12 @@ it("formatDuration", () => {
   expect(formatDuration(12_400)).toBe("12s");
   expect(formatDuration(65_000)).toBe("1m 05s");
   expect(formatDuration(3_720_000)).toBe("1h 02m");
+});
+
+describe("launcherEntry", () => {
+  it("prefers pane progress over the finished-command flash", () => {
+    expect(launcherEntry([{ state: 1, value: 40 }], 2, false, 0).progress).toEqual({ state: 1, value: 40 });
+    expect(launcherEntry([null], 2, true, 3)).toEqual({ progress: { state: 2, value: 100 }, urgent: true, count: 3 });
+    expect(launcherEntry([], null, false, 0)).toEqual({ progress: null, urgent: false, count: 0 });
+  });
 });

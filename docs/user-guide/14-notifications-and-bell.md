@@ -98,7 +98,9 @@ printf '\e]9;4;3\a'      # busy
 printf '\e]9;4;0\a'      # done, clear
 ```
 
-The taskbar shows one progress for all tabs of the window: an error wins, then paused, then normal (the lowest value), then indeterminate. Whether the OS displays taskbar progress depends on the platform (Windows taskbar; on Linux, docks implementing the Unity launcher API such as KDE Plasma, Ubuntu Dock or Dash to Dock); the tab ring always works. Remember to clear it (`4;0`), otherwise the ring stays.
+The taskbar shows one progress for all tabs of the window: an error wins, then paused, then normal (the lowest value), then indeterminate. Whether the OS displays taskbar progress depends on the platform (Windows taskbar; on Linux, docks implementing the Unity launcher API such as KDE Plasma, Ubuntu Dock, Dash to Dock or Dash to Panel); the tab ring always works.
+
+On Linux Terminux publishes `com.canonical.Unity.LauncherEntry` itself, aggregated over all windows: `progress`, `urgent` (attention requested, until a window is focused), `count` (panes with an unseen bell) and a non-standard `progress-state` (`normal`, `error`, `paused`, `indeterminate`) that aware docks (Dash to Panel) use to color or animate the bar. The entry targets the desktop file the launcher reported (`GIO_LAUNCHED_DESKTOP_FILE`), else `Terminux.desktop`; set `TERMINUX_DESKTOP_ID` to override it (e.g. for an AppImage integrated under another name). Remember to clear it (`4;0`), otherwise the ring stays.
 
 ## Finished commands
 

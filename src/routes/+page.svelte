@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "$lib/state.svelte";
+  import { syncLauncher } from "$lib/windows";
   import { fileUrl } from "$lib/audio";
   import TabBar from "$lib/ui/TabBar.svelte";
   import VerticalTabs from "$lib/ui/VerticalTabs.svelte";
@@ -27,6 +28,7 @@
   $effect(() => {
     document.documentElement.classList.toggle("rainbow", !!app.ui?.rainbowFrame);
   });
+  $effect(() => syncLauncher(app));
 
   // use_background_image_for_window: the active pane's image under every pane.
   const look = $derived(app.tab?.kind === "term" ? app.panes[app.tab.active]?.look : null);

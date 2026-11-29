@@ -35,6 +35,10 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same version as tauri's gtk stack (already in the dependency tree).
+gio = "0.18"
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

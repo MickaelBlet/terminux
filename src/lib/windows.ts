@@ -8,7 +8,7 @@ import * as tree from "./layout/tree";
 import { sanitizeTab, type TabSnapshot, type WindowSnapshot } from "./snapshot";
 import type { App, NewPaneArgs, Tab } from "./state.svelte";
 import { setRootKey } from "./snippets";
-import { aggregateProgress } from "./taskbar";
+import { aggregateProgress, launcherEntry } from "./taskbar";
 import { sessions } from "./term/session";
 
 /** What a window starts with, or receives later. */
@@ -72,6 +72,7 @@ export async function init(app: App) {
   await win.onFocusChanged(({ payload: focused }) => {
     if (!focused) return;
     win.requestUserAttention(null).catch(() => {});
+    app.attention = false;
     if (app.taskbarFlash) {
       app.taskbarFlash = null;
       syncProgress(app);
@@ -198,6 +199,13 @@ export function syncProgress(app: App) {
       ? { status: STATUS[flash], progress: 100 }
       : { status: ProgressBarStatus.None };
   win.setProgressBar(state).catch(() => {});
+}
+
+/** Linux docks (Unity LauncherEntry): progress, urgency and unseen bell count. Reactive: call from an effect. */
+export function syncLauncher(app: App) {
+  const panes = Object.values(app.panes);
+  const state = launcherEntry(panes.map((x) => x.progress), app.taskbarFlash, app.attention, panes.filter((x) => x.bell).length);
+  invoke("launcher_entry_update", { state }).catch(() => {});
 }
 
 export function transparencyHint(app: App, opacity: number) {
