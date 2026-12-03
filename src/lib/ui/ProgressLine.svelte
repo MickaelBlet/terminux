@@ -5,9 +5,16 @@
   let { progress }: { progress: Progress } = $props();
 </script>
 
-<div class="line s{progress.state}" aria-hidden="true">
-  <div class="fill" style:width={progress.state === 3 ? null : `${Math.max(progress.value, 2)}%`}></div>
-</div>
+{#if progress.state === 3}
+  <!-- Indeterminate: a segment runs clockwise around the pane edge (rect paths start top-left, clockwise). -->
+  <svg class="spin" aria-hidden="true">
+    <rect width="100%" height="100%" pathLength="100" />
+  </svg>
+{:else}
+  <div class="line s{progress.state}" aria-hidden="true">
+    <div class="fill" style:width="{Math.max(progress.value, 2)}%"></div>
+  </div>
+{/if}
 
 <style>
   .line {
@@ -32,16 +39,29 @@
     background: var(--warn);
     opacity: 0.7;
   }
-  .s3 .fill {
-    width: 30%;
-    animation: slide 1.2s ease-in-out infinite;
+  .spin {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 4;
   }
-  @keyframes slide {
+  .spin rect {
+    fill: none;
+    stroke: var(--accent);
+    /* Half the stroke is clipped by the svg bounds: 2px visible. */
+    stroke-width: 4px;
+    stroke-dasharray: 15 85;
+    animation: orbit 2.4s linear infinite;
+  }
+  @keyframes orbit {
     from {
-      transform: translateX(-100%);
+      stroke-dashoffset: 0;
     }
     to {
-      transform: translateX(340%);
+      stroke-dashoffset: -100;
     }
   }
 </style>
