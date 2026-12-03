@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Indeterminate progress (`OSC 9;4;3`): the pane indicator now runs clockwise around the pane edge instead of sliding along the top
+
 ## [0.1.12] - 2026-11-30
 
 ### Added
