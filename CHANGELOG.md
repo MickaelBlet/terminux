@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Terminal output is flow-controlled: a process flooding the terminal (`cat` of a big file, `yes`) is paced to what the terminal can display, keeping the window responsive
+- Toolbar edits, saved snippets and "Don't ask again" on close update `config.toml` in one backend step (no lost edit when the file changes at the same time)
+- Indeterminate pane progress animates on the compositor only (no repaint per frame)
+- Hidden tabs stop rendering their terminals
+- Periodic session saves are skipped when nothing changed
+- Pane exit notifications go only to the window showing the pane
+- `minimize_to_tray` is handled by the backend when the window is minimized
+
 ## [0.1.13] - 2026-12-03
 
 ### Changed
