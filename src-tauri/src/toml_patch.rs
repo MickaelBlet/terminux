@@ -448,4 +448,23 @@ name = "Zsh"
         assert!(patch(SRC, &ops(json!([{ "op": "set", "path": ["font_size", "x"], "value": 1 }]))).is_err());
         assert!(patch(SRC, &ops(json!([{ "op": "move", "path": ["profile"], "from": 0, "to": 5 }]))).is_err());
     }
+
+    #[test]
+    fn root_key_lands_before_tables() {
+        let src = "a = 1\n\n# Keys\n[keys]\nx = \"y\"\n";
+        let out = run(src, json!([{ "op": "set", "path": ["toolbar"], "value": ["find", "a\"b"] }]));
+        assert!(out.find("toolbar").unwrap() < out.find("# Keys").unwrap(), "{out}");
+        assert_eq!(parse(&out).unwrap()["toolbar"], json!(["find", "a\"b"]));
+        assert_eq!(parse(&out).unwrap()["keys"], json!({ "x": "y" }));
+    }
+
+    #[test]
+    fn snippet_action_is_not_swallowed_by_tables() {
+        let src = "a = 1\n[keys]\nx = \"y\"\n";
+        let value = json!({ "name": "ls", "command": "send_input", "input": "ls -la\r" });
+        let out = run(src, json!([{ "op": "insert", "path": ["action"], "value": value }]));
+        let doc = parse(&out).unwrap();
+        assert_eq!(doc["action"], json!([value]));
+        assert_eq!(doc["keys"], json!({ "x": "y" }));
+    }
 }

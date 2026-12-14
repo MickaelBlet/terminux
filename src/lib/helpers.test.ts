@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { droppedPaths, quotePath, translatePath } from "./paths";
 import { hasVisibleText, parse133, parse633, parseCwd7, parseCwd99, parseOsc52, OSC52_MAX, parseProgress } from "./osc";
 import { isMultiLine, pasteWarning, sanitizePaste } from "./paste";
-import { insertBlock, setRootKey, snippetToml } from "./snippets";
 import { sanitizeTab } from "./snapshot";
 import { findScheme, schemeName, toTheme, parseHex, withAlpha } from "./schemes";
 import { FALLBACK_CONFIG, fontFamilyOf } from "./config";
@@ -70,15 +69,6 @@ describe("paste", () => {
     expect(pasteWarning("a\nb", { bracketed: true, multiLine: "always" })).toBe("multiline");
     expect(pasteWarning("x".repeat(6000), { bracketed: false })).toBe("large");
     expect(pasteWarning("x".repeat(6000), { bracketed: false, large: false })).toBeNull();
-  });
-});
-
-describe("snippets", () => {
-  it("inserts before [keys]", () => {
-    const src = 'a = 1\n\n[keys]\nx = "y"\n';
-    const out = insertBlock(src, snippetToml("ls", "ls -la\r"));
-    expect(out.indexOf("[[action]]")).toBeLessThan(out.indexOf("[keys]"));
-    expect(out).toContain('input = "ls -la\\r"');
   });
 });
 
@@ -175,17 +165,5 @@ describe("hasVisibleText", () => {
   it("detects printable output", () => {
     expect(hasVisibleText(b("\x1b[?9001huser@host:~$ "))).toBe(true);
     expect(hasVisibleText(b("é"))).toBe(true);
-  });
-});
-
-describe("setRootKey", () => {
-  it("uncomments a commented-out key", () => {
-    expect(setRootKey("a = 1\n# k = true\n\n[keys]\n", "k", "false")).toBe("a = 1\nk = false\n\n[keys]\n");
-  });
-  it("replaces an existing key", () => {
-    expect(setRootKey("k = true\n", "k", "false")).toBe("k = false\n");
-  });
-  it("ignores keys inside tables and inserts before the first table", () => {
-    expect(setRootKey("a = 1\n\n[t]\nk = true\n", "k", "false")).toBe("a = 1\nk = false\n\n[t]\nk = true\n");
   });
 });

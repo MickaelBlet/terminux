@@ -51,7 +51,7 @@ terminux/
       osc.ts paste.ts paths.ts audio.ts snippets.ts toolbar.ts schemes.ts ui-theme.ts
       file-links.ts file-langs.ts color-swatch.ts emoji-icons.ts
       windows.ts snapshot.ts    multi-window, session persistence
-      config.ts config-schema.ts config-edit.ts
+      config.ts config-schema.ts
       settings/                 settings UI model (doc.svelte.ts, pages.ts, value.ts)
       ui/                       Svelte components, menus.ts, palettes.ts, tab and pane drag helpers,
                                 editor-search.ts editor-theme.ts pane-title.ts

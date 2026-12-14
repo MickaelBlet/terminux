@@ -43,7 +43,6 @@ src/
     windows.ts, snapshot.ts  multi-window, persistence, closing
     config.ts                Config types, defaults, fonts, profile lookup
     config-schema.ts         schema for completion/lint in the editor
-    config-edit.ts           targeted TOML edits (setRootKey)
     color-swatch.ts          hex color detection for the TOML editor swatches
     emoji-icons.ts           emoji suggestions for `icon` keys
     settings/                settings UI model: doc.svelte.ts (shared config.toml draft), pages.ts
@@ -85,7 +84,7 @@ Responsibilities, grouped as in the file:
 - **Snapshots**: `capturePane`, `captureTab`, `captureNode`, `adoptPane`, `adoptTab`, plus the closed history (`remember`, `restoreLastClosed`, at most `MAX_CLOSED = 20` entries).
 - **Appearance**: `adjustFont`, `resetFont`, `adjustOpacity`, `setColorScheme`, `toggleRetro` (per-pane overrides live in `PaneInfo.spec`).
 - **Clipboard**: `copy` (`single_line`, `with_control_sequences`, `copy_formatting`, `dismiss_selection`), `paste` (sanitizes, applies `trim_paste`, shows the large/multi-line confirmation, passes a literal `Ctrl+V` through when the clipboard holds no text), `searchWeb`.
-- **Toolbar**: `toolbar`, `toolbarItems`, `setToolbar`, `addToToolbar`, `removeFromToolbar`, `moveToolbarItem(To)`, `resetToolbar`. Edits are written back to `config.toml` (`read_config` -> `setRootKey` -> `write_config`) through a serialized queue, with an optimistic `toolbarPending`.
+- **Toolbar**: `toolbar`, `toolbarItems`, `setToolbar`, `addToToolbar`, `removeFromToolbar`, `moveToolbarItem(To)`, `resetToolbar`. Edits are written back to `config.toml` (`config_update` IPC) through a serialized queue, with an optimistic `toolbarPending`.
 - **Dialogs**: `confirm(title, message, opts)` and `promptText(title, value, placeholder)` return promises; `toast(message, kind)`.
 - **Per-machine UI preferences** (tab position, vertical tab width/collapsed) live in `localStorage` (`terminux.tabPosition`, `terminux.verticalTabWidth`, `terminux.verticalTabsCollapsed`) through guarded `lsGet`/`lsSet`. The settings tab keeps its own (`terminux.settingsView`, `terminux.settingsAutoSave`, `terminux.settingsNavWidth`); see [file-locations](../reference/file-locations.md#per-machine-ui-state).
 - **Actions**: `run(action)` and the key handlers (next section).
@@ -277,14 +276,13 @@ Sequences are registered in `TermSession.createTerminal` and parsed by pure func
 - `settings/pages.ts` decides which schema fields appear on which settings page (root groups, profile / `[defaults]` sub-pages); `settings/value.ts` has the pure helpers (paths, control choice per field, default values, key-binding values) and is tested.
 - `ui/settings/`: `SettingsView.svelte` (page list, search, page routing), `Fields.svelte` / `Field.svelte` (one control per schema field), `ProfileEditor`, `KeysEditor` (key capture sets `app.keyCapture`), `ActionsEditor`, `SchemesEditor`, `UiThemesEditor` (+ `UiThemePreview`, **Try** applies a theme with `app.previewUiTheme` without saving), `ToolbarEditor`, `MenuEntries` (new tab menu), `ListPicker`, `SideTabs`.
 - `ui/ConfigEditor.svelte`: a CodeMirror 6 editor (TOML via `@codemirror/legacy-modes`), used as the settings TOML view, the read-only "Default settings" tab and the settings pane. It reads with `read_config` (or `default_config`), lints with `validate_config` (backend parse errors, UTF-16 offsets) plus `unknownKeys` warnings, offers `completions` and hover docs from the schema, shows color swatches (`color-swatch.ts`) and saves with `write_config`. `ui/editor-theme.ts` (styling) and `ui/editor-search.ts` (find / replace panel styled like `SearchBar`) are shared with `FilePane.svelte`. `app.configDirty` drives the unsaved-changes dot and the confirmation on close.
-- `config-edit.ts` (`setRootKey`, `tomlStringArray`): comment- and layout-preserving edit of one root key; used by the toolbar. Note that `snippets.ts` has its own, simpler `setRootKey` used by `windows.ts` (`confirm_close_all_tabs`) and snippet saving (`insertBlock`, `snippetToml`).
 
 Keeping the schema in sync is a manual step: see [adding-features.md](adding-features.md#add-a-config-key).
 
 ## Toolbar, snippets, themes
 
 - `toolbar.ts`: entries are command names (legacy names accepted), `[[action]]` ids or `"separator"`. `DEFAULT_TOOLBAR` is `duplicate_pane_right`, `duplicate_pane_down`, `toggle_pane_zoom`, `find`, `separator`, `open_settings`. `resolveToolbar` skips unknown entries (without removing them from the file) and collapses doubled separators; `moveEntry` reorders by display position while keeping hidden entries.
-- `snippets.ts`: "tasks" are `[[action]]` entries whose command is `send_input` with a string `input`; `saveSnippet` appends a new `[[action]]` block (before `[keys]`/`[theme]`) through `read_config`/`write_config`. `snippetsPalette` (`ui/palettes.ts`, command `show_snippets`) lists them and sends to `app.recentTerminal`.
+- `snippets.ts`: "tasks" are `[[action]]` entries whose command is `send_input` with a string `input`; `saveSnippet` appends a new `[[action]]` through `config_update` (insert op). `snippetsPalette` (`ui/palettes.ts`, command `show_snippets`) lists them and sends to `app.recentTerminal`.
 - `schemes.ts`: 17 built-in schemes (`BUILTIN_SCHEMES`: Terminux, Dimidium, Ottosson, Campbell, Campbell Powershell, Vintage, One Half Dark, One Half Light, Solarized Dark, Solarized Light, Tango Dark, Tango Light, Dark+, VSCode Dark Modern, VSCode Light Modern, CGA, IBM 5153), `toTheme` (snake_case Windows Terminal color keys to xterm theme keys: `cursor_color` -> `cursor`, `purple` -> `magenta`, ...), `findScheme` (user first, case-insensitive), `schemeName`, color helpers.
 - `ui-theme.ts`: built-in application themes `dark`, `light`, `system`, `legacyDark`, `legacyLight`, `legacySystem` plus user `[[ui_theme]]`; `applyUiTheme` sets CSS custom properties and returns a `UiLook`.
 - `paste.ts` (`sanitizePaste`, `pasteWarning`; large paste threshold `LARGE_PASTE = 5 KiB`), `paths.ts` (`quotePath`, `translatePath`, `droppedPaths`), `audio.ts` (`playBell`, `fileUrl` through `read_binary`).

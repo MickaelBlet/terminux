@@ -3,8 +3,8 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
@@ -22,6 +22,13 @@ const DETACH_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long the exit path waits for trailing output once the child is gone. A background job
 /// still holding the tty keeps the reader blocked forever.
 const DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
+/// Upper bound on the exit path waiting for a reader paused by flow control.
+const DRAIN_PAUSED_MAX: Duration = Duration::from_secs(5);
+/// Flow control: the reader stops reading the pty once this many delivered bytes are not yet
+/// acknowledged by the frontend (`pty_ack`), and resumes at `LOW_WATERMARK`. Keeps a flood
+/// (`cat` of a big file, `yes`) from piling up in the webview.
+const HIGH_WATERMARK: u64 = 512 * 1024;
+const LOW_WATERMARK: u64 = 128 * 1024;
 
 /// Where the reader thread delivers output.
 #[derive(Default)]
@@ -30,6 +37,12 @@ struct Sink {
     backlog: Vec<u8>,
     /// Bytes delivered to the current channel (lets the frontend drain before a hand-off).
     sent: u64,
+    /// Bytes delivered to the current channel and not yet acknowledged as processed.
+    unacked: u64,
+    /// The reader is waiting for acknowledgements.
+    paused: bool,
+    /// The session is retired (no more acks can reach it): flow control is off.
+    retired: bool,
 }
 
 impl Sink {
@@ -37,6 +50,7 @@ impl Sink {
         if let Some(ch) = &self.channel {
             if ch.send(InvokeResponseBody::Raw(data.to_vec())).is_ok() {
                 self.sent += data.len() as u64;
+                self.unacked += data.len() as u64;
                 return;
             }
             self.channel = None;
@@ -50,12 +64,31 @@ impl Sink {
 
     fn attach(&mut self, channel: Channel<InvokeResponseBody>) {
         self.sent = 0;
+        self.unacked = 0;
         if !self.backlog.is_empty() {
             let data = std::mem::take(&mut self.backlog);
             self.sent = data.len() as u64;
+            self.unacked = self.sent;
             let _ = channel.send(InvokeResponseBody::Raw(data));
         }
         self.channel = Some(channel);
+    }
+
+    /// Whether the reader must wait for acknowledgements before reading more. Output is never
+    /// held back while detached: it goes to the bounded backlog.
+    fn must_wait(&mut self) -> bool {
+        if self.channel.is_none() || self.retired {
+            self.paused = false;
+        } else if self.unacked > HIGH_WATERMARK {
+            self.paused = true;
+        } else if self.unacked <= LOW_WATERMARK {
+            self.paused = false;
+        }
+        self.paused
+    }
+
+    fn ack(&mut self, bytes: u64) {
+        self.unacked = self.unacked.saturating_sub(bytes);
     }
 }
 
@@ -71,6 +104,8 @@ struct Session {
     /// Label of the window showing this session ("" while detached).
     owner: String,
     sink: Arc<Mutex<Sink>>,
+    /// Wakes the reader paused by flow control (ack, detach).
+    resume: Arc<Condvar>,
     /// Bumped on every detach; the reaper only kills the detach it was started for.
     detach_gen: u64,
     /// Killed by the reaper: no orphan is kept.
@@ -309,7 +344,8 @@ impl PtyManager {
             })?;
 
         let (drained_tx, drained) = mpsc::channel::<()>();
-        let reader_sink = sink.clone();
+        let resume = Arc::new(Condvar::new());
+        let (reader_sink, reader_resume) = (sink.clone(), resume.clone());
         std::thread::Builder::new()
             .name(format!("pty-read-{id}"))
             .spawn(move || {
@@ -317,7 +353,14 @@ impl PtyManager {
                 loop {
                     match reader.read(&mut buf) {
                         Ok(0) | Err(_) => break,
-                        Ok(n) => reader_sink.lock().unwrap().push(&buf[..n]),
+                        Ok(n) => {
+                            let mut sink = reader_sink.lock().unwrap();
+                            sink.push(&buf[..n]);
+                            while sink.must_wait() {
+                                // Timeout: never stuck on a lost wake-up.
+                                sink = reader_resume.wait_timeout(sink, Duration::from_millis(250)).unwrap().0;
+                            }
+                        }
                     }
                 }
                 let _ = drained_tx.send(());
@@ -332,6 +375,7 @@ impl PtyManager {
                 pid: child.process_id(),
                 owner: req.owner,
                 sink: sink.clone(),
+                resume,
                 detach_gen: 0,
                 reaped: false,
                 spawned_ssh,
@@ -350,19 +394,28 @@ impl PtyManager {
                     s.master = None;
                     s.input = None;
                 }
-                let _ = drained.recv_timeout(DRAIN_TIMEOUT);
+                // A reader paused by flow control still has output to deliver: wait for it
+                // (bounded) so the exit is reported after the output.
+                let start = Instant::now();
+                while let Err(mpsc::RecvTimeoutError::Timeout) = drained.recv_timeout(DRAIN_TIMEOUT) {
+                    if !sink.lock().unwrap().paused || start.elapsed() >= DRAIN_PAUSED_MAX {
+                        break;
+                    }
+                }
                 // Retire the session and publish the exit atomically w.r.t. `attach`, which
                 // holds `sessions` while it looks up orphans.
                 let mut sessions = sessions.lock().unwrap();
-                let reaped = sessions.remove(&id).is_some_and(|s| s.reaped);
+                let (reaped, owner) = sessions.remove(&id).map_or((false, String::new()), |s| (s.reaped, s.owner));
                 let mut sink = sink.lock().unwrap();
+                sink.retired = true;
                 if sink.channel.is_none() {
                     if !reaped {
                         let backlog = std::mem::take(&mut sink.backlog);
                         orphans.lock().unwrap().insert(id, Orphan { backlog, code });
                     }
                 } else {
-                    let _ = app.emit("pty-exit", ExitPayload { id, code });
+                    // Only the window showing the session cares.
+                    let _ = app.emit_to(owner.as_str(), "pty-exit", ExitPayload { id, code });
                 }
             });
         if let Err(e) = waiter {
@@ -381,6 +434,14 @@ impl PtyManager {
         let s = sessions.get(&id).ok_or_else(|| anyhow!("no pty {id}"))?;
         let input = s.input.as_ref().ok_or_else(|| anyhow!("pty {id} exited"))?;
         input.send(data.to_vec()).map_err(|_| anyhow!("pty {id} closed"))
+    }
+
+    /// The frontend processed `bytes` of output: lets a paused reader resume.
+    pub fn ack(&self, id: u32, bytes: u64) {
+        if let Some(s) = self.sessions.lock().unwrap().get(&id) {
+            s.sink.lock().unwrap().ack(bytes);
+            s.resume.notify_all();
+        }
     }
 
     pub fn resize(&self, id: u32, cols: u16, rows: u16) -> Result<()> {
@@ -445,6 +506,7 @@ impl PtyManager {
         let sent = {
             let mut sink = s.sink.lock().unwrap();
             sink.channel = None;
+            s.resume.notify_all();
             sink.sent
         };
         drop(sessions);
@@ -577,5 +639,23 @@ mod tests {
         sink.push(&[2u8; 16]);
         assert_eq!(sink.backlog.len(), BACKLOG_MAX);
         assert_eq!(sink.backlog[BACKLOG_MAX - 1], 2);
+    }
+
+    #[test]
+    fn flow_control_hysteresis() {
+        let mut sink = Sink::default();
+        // Detached: never waits.
+        sink.unacked = HIGH_WATERMARK + 1;
+        assert!(!sink.must_wait());
+        sink.channel = Some(Channel::new(|_| Ok(())));
+        assert!(sink.must_wait());
+        sink.ack(HIGH_WATERMARK - LOW_WATERMARK);
+        assert!(sink.must_wait(), "still above the low watermark");
+        sink.ack(1);
+        assert!(!sink.must_wait());
+        sink.unacked = HIGH_WATERMARK;
+        assert!(!sink.must_wait(), "resumed until the high watermark is crossed");
+        sink.ack(u64::MAX);
+        assert_eq!(sink.unacked, 0);
     }
 }

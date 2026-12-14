@@ -59,9 +59,13 @@
     position: absolute;
     inset: 0;
   }
+  /* Off-screen too (same size): xterm pauses rendering when its IntersectionObserver
+     reports no intersection, which visibility alone does not change. */
   .tab.hidden {
     visibility: hidden;
     pointer-events: none;
+    left: -200vw;
+    right: 200vw;
   }
   .drop {
     position: absolute;

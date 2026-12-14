@@ -28,7 +28,6 @@ import { applyUiTheme, isDarkTheme, type UiLook } from "./ui-theme";
 import type { Completion, DialogRequest, MenuRequest, PaletteView, Toast } from "./ui/types";
 import { paneMenu } from "./ui/menus";
 import { canonicalEntry, DEFAULT_TOOLBAR, moveEntry, resolveToolbar, toolbarEntries, type ToolbarItem } from "./toolbar";
-import { setRootKey, tomlStringArray } from "./config-edit";
 import * as windows from "./windows";
 
 /** "config" / "defaults": the settings editor shown as a pane. */
@@ -428,17 +427,15 @@ export class App {
 
   setToolbar(entries: string[]) {
     this.toolbarPending = [...entries];
-    this.writeToolbar(tomlStringArray(entries));
+    this.writeToolbar(entries);
   }
 
   /** Rewrite (or remove) `toolbar = [...]` in config.toml; writes are serialized, each on the current file. */
-  private writeToolbar(value: string | null) {
+  private writeToolbar(value: string[] | null) {
     this.toolbarWrites++;
     this.toolbarQueue = this.toolbarQueue
       .then(async () => {
-        const src = await invoke<string>("read_config");
-        const next = setRootKey(src, "toolbar", value);
-        if (next !== src) await invoke("write_config", { src: next });
+        await invoke("config_update", { ops: [{ op: "set", path: ["toolbar"], value }] });
       })
       .catch((e) => {
         this.toolbarPending = null;
@@ -572,7 +569,8 @@ export class App {
       console.error(e);
     }
     await listen<Config>("config-changed", (e) => this.setConfig(e.payload));
-    await listen<{ id: number; code: number | null }>("pty-exit", (e) => {
+    // Emitted to the window showing the session only.
+    await getCurrentWebview().listen<{ id: number; code: number | null }>("pty-exit", (e) => {
       const s = sessionByPty(e.payload.id);
       if (s) this.onPaneExit(s.paneId, e.payload.code);
     });

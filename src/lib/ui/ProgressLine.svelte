@@ -1,15 +1,62 @@
 <script lang="ts">
   // OSC 9;4 progress as a thin line along the top edge of a pane.
   import type { Progress } from "../osc";
+  import { orbitTracks, type Edge } from "./orbit";
+  import { reducedMotion } from "./flip.svelte";
 
   let { progress }: { progress: Progress } = $props();
+
+  /** Indeterminate cycle (ms) and segment length (fraction of the perimeter). */
+  const CYCLE = 2400;
+  const SEG = 0.15;
+  const EDGES: Edge[] = ["top", "right", "bottom", "left"];
+
+  let w = $state(0);
+  let h = $state(0);
+  let bars: Partial<Record<Edge, HTMLDivElement>> = $state({});
+
+  // Indeterminate: one bar per edge, animating `transform` only (composited, no repaint per frame).
+  $effect(() => {
+    const { bar, tracks } = orbitTracks(w, h, SEG);
+    if (!tracks.length) return;
+    const still = reducedMotion();
+    const anims: Animation[] = [];
+    for (const t of tracks) {
+      const el = bars[t.edge];
+      if (!el) continue;
+      const horizontal = t.edge === "top" || t.edge === "bottom";
+      el.style.width = horizontal ? `${bar}px` : "";
+      el.style.height = horizontal ? "" : `${bar}px`;
+      const axis = horizontal ? "X" : "Y";
+      // Top/right run forward from their start corner, bottom/left backward.
+      const [from, to] = t.edge === "top" || t.edge === "right" ? [-bar, t.span] : [bar, -t.span];
+      if (still) {
+        el.style.transform = t.edge === "top" ? "none" : `translate${axis}(${to}px)`;
+        continue;
+      }
+      const a = el.animate(
+        [
+          { transform: `translate${axis}(${from}px)`, offset: 0 },
+          { transform: `translate${axis}(${to}px)`, offset: t.active },
+          { transform: `translate${axis}(${to}px)`, offset: 1 },
+        ],
+        { duration: CYCLE, delay: t.phase * CYCLE - CYCLE, iterations: Infinity, easing: "linear", fill: "both" },
+      );
+      // Shared timeline origin: phase survives resizes and panes run in sync.
+      a.startTime = 0;
+      anims.push(a);
+    }
+    return () => anims.forEach((a) => a.cancel());
+  });
 </script>
 
 {#if progress.state === 3}
-  <!-- Indeterminate: a segment runs clockwise around the pane edge (rect paths start top-left, clockwise). -->
-  <svg class="spin" aria-hidden="true">
-    <rect width="100%" height="100%" pathLength="100" />
-  </svg>
+  <!-- Indeterminate: a segment runs clockwise around the pane edge, starting top-left. -->
+  <div class="spin" aria-hidden="true" bind:clientWidth={w} bind:clientHeight={h}>
+    {#each EDGES as edge (edge)}
+      <div class="bar {edge}" bind:this={bars[edge]}></div>
+    {/each}
+  </div>
 {:else}
   <div class="line s{progress.state}" aria-hidden="true">
     <div class="fill" style:width="{Math.max(progress.value, 2)}%"></div>
@@ -42,26 +89,33 @@
   .spin {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
     overflow: hidden;
     pointer-events: none;
     z-index: 4;
   }
-  .spin rect {
-    fill: none;
-    stroke: var(--accent);
-    /* Half the stroke is clipped by the svg bounds: 2px visible. */
-    stroke-width: 4px;
-    stroke-dasharray: 15 85;
-    animation: orbit 2.4s linear infinite;
+  .bar {
+    position: absolute;
+    background: var(--accent);
+    will-change: transform;
   }
-  @keyframes orbit {
-    from {
-      stroke-dashoffset: 0;
-    }
-    to {
-      stroke-dashoffset: -100;
-    }
+  .top {
+    top: 0;
+    left: 0;
+    height: 2px;
+  }
+  .right {
+    top: 0;
+    right: 0;
+    width: 2px;
+  }
+  .bottom {
+    bottom: 0;
+    right: 0;
+    height: 2px;
+  }
+  .left {
+    bottom: 0;
+    left: 0;
+    width: 2px;
   }
 </style>

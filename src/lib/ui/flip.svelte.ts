@@ -4,7 +4,7 @@ import { notifyTabMotion } from "./tab-baseline";
 
 const DURATION = 150;
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   return document.documentElement.classList.contains("no-animations") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 

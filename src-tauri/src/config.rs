@@ -439,6 +439,19 @@ pub fn write(src: &str) -> Result<(), String> {
     std::fs::write(ensure_file(), src).map_err(|e| e.to_string())
 }
 
+/// Apply `ops` to the user config file, keeping comments and layout. Concurrent updates are
+/// serialized so none is lost; an unchanged document is not rewritten.
+pub fn update(ops: &[crate::toml_patch::PatchOp]) -> Result<(), String> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let src = std::fs::read_to_string(ensure_file()).map_err(|e| e.to_string())?;
+    let next = crate::toml_patch::patch(&src, ops)?;
+    if next == src {
+        return Ok(());
+    }
+    write(&next)
+}
+
 /// Load the user config, writing the default file on first run.
 pub fn load() -> Config {
     let path = ensure_file();

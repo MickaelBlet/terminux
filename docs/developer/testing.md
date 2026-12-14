@@ -25,7 +25,7 @@ npx vitest run src/lib/layout/tree.test.ts
 
 # One test (or describe block) by name
 npx vitest run src/lib/layout/tree.test.ts -t "removes and collapses"
-npx vitest run -t "setRootKey"
+npx vitest run -t "sanitizes"
 
 # Watch mode while developing
 npx vitest
@@ -53,7 +53,6 @@ Seventeen files, all under `src/lib/`:
 | `commands.test.ts` | `LEGACY_NAMES`/`commandName`; `parseAction` (plain, WT-style nested `command = { action = ... }`, `commands = [...]`); `describe` labels and `specKey` order independence; `parseCombo` (aliases, `Ctrl++`, modifier-only); `Keymap` defaults, overrides, unbinding with `""`, legacy names, `[[action]]` keys, binding by action id in `[keys]`; every command has a label |
 | `layout/tree.test.ts` | Split, same-direction flattening, nested splits, rects, remove/collapse, size renormalization, `neighbor`, `resize` with clamping, split before/with size, `swap`, `toggleOrientation`, subtree insert/remove |
 | `config-schema.test.ts` | `contextAt` (root key, section/value, header, comments), `completions` (root keys skip already-set ones, profile keys per block, key actions and theme colors, enum/bool/default values, `default_profile`, `icon` built-in names and emoji, headers, new sections), `profileIds`, `unknownKeys` (unknown keys and sections, legacy names, free sections, xterm color names, multi-line arrays), `keyInfoAt` (hover docs, default bindings) |
-| `config-edit.test.ts` | `setRootKey` / `tomlStringArray` from `config-edit.ts`: replace single and multi-line values keeping comments, ignore keys in sections, insert after a commented example / last root key / before the first section, remove a key |
 | `toolbar.test.ts` | Every command has a built-in icon; `commandIcon` by name, legacy name and spec; default toolbar resolution; legacy names, action ids and unknown entries; collapsing separators; `toolbarEntries`/`canonicalEntry`; `moveEntry` |
 | `keys.test.ts` | `eventKey` / `eventKeys`: physical position for letters and digits, numpad digits, keysym for named keys (legacy X keycodes), `NumpadEnter` |
 | `ui-theme.test.ts` | `[[ui_theme]]` to CSS variables, invalid values ignored |
@@ -66,7 +65,7 @@ Seventeen files, all under `src/lib/`:
 | `ui/tab-shift.test.ts` | Pure drag geometry: `slotAt`, `shiftFor` |
 | `ui/pane-drag.test.ts` | Pane drop zones (`dropZone`, `zoneBox`) |
 | `ui/pane-title.test.ts` | `show_pane_title_bar` mode parsing and visibility |
-| `helpers.test.ts` | Grab bag of pure helpers: `paths` (quoting, WSL/Cygwin/MSYS2/MinGW translation, dropped paths); `osc` (progress, cwd 7 / 9;9, 133/633 shell integration, OSC 52, `OSC52_MAX`); `paste` (sanitize, warnings); `snippets` (`insertBlock`, `snippetToml`, and the `snippets.ts` `setRootKey`); `snapshot` (`sanitizeTab`); schemes and appearance (`findScheme`, `schemeName`, `toTheme`, `parseHex`, `withAlpha`, `parsePadding`, `fontWeightOf`, `resolve` for defaults/profile/overrides); `markmode` `move`/`wordAt`, `marks` `targetLine`, shell-integration `recent`; `fontFamilyOf` (emoji font placement); `setRootKey` of `snippets.ts`; `hasVisibleText` |
+| `helpers.test.ts` | Grab bag of pure helpers: `paths` (quoting, WSL/Cygwin/MSYS2/MinGW translation, dropped paths); `osc` (progress, cwd 7 / 9;9, 133/633 shell integration, OSC 52, `OSC52_MAX`); `paste` (sanitize, warnings); `snapshot` (`sanitizeTab`); schemes and appearance (`findScheme`, `schemeName`, `toTheme`, `parseHex`, `withAlpha`, `parsePadding`, `fontWeightOf`, `resolve` for defaults/profile/overrides); `markmode` `move`/`wordAt`, `marks` `targetLine`, shell-integration `recent`; `fontFamilyOf` (emoji font placement); `hasVisibleText` |
 
 ## Backend tests (cargo)
 

@@ -211,6 +211,7 @@ All 39 commands registered in `generate_handler!` (`src-tauri/src/lib.rs`). Taur
 | `read_config` | `() -> Result<String>` | Contents of `config.toml` (creates it first if missing). |
 | `config_parse` | `(src: String) -> Result<Value>` | The raw TOML text as JSON (settings UI read side; no fragments or generated profiles). |
 | `config_patch` | `(src: String, ops: Vec<PatchOp>) -> Result<String>` | Applies settings UI edits to the text, keeping comments (see [toml_patch.rs](#toml_patchrs)). |
+| `config_update` | `(ops: Vec<PatchOp>) -> Result<()>` | Applies `ops` to `config.toml` on disk (read, patch, validate, write; serialized, unchanged file not rewritten). Used by the toolbar, snippet saving and "Don't ask again". |
 | `validate_config` | `(src: String) -> Option<ConfigError>` | TOML/serde validation; `{ message, from, to }` in UTF-16 offsets, or `null`. |
 | `write_config` | `(src: String) -> Result<()>` | Validates, then writes `config.toml`. The watcher then reloads. |
 | `default_config` | `() -> &'static str` | The embedded `default_config.toml` (read-only "Default settings" tab). |
@@ -231,6 +232,7 @@ All 39 commands registered in `generate_handler!` (`src-tauri/src/lib.rs`). Taur
 | `pty_detach` | `(id: u32) -> Result<u64>` | Stops output delivery before a hand-off; returns bytes delivered so far. Starts the 60 s reaper. |
 | `pty_attach` | `(id: u32, onData: Channel) -> Result<AttachResult>` | Re-attaches to a live session or an orphan; replays the backlog. |
 | `pty_write` | `(id: u32, data: String) -> Result<()>` | Queues input; never blocks. |
+| `pty_ack` | `(id: u32, bytes: u64)` | Flow control: `bytes` of output were processed; resumes a reader paused past the high watermark. |
 | `pty_resize` | `(id: u32, cols: u16, rows: u16) -> Result<()>` | Resizes the PTY (no-op after the child exited). |
 | `pty_kill` | `(id: u32)` | Kills the child and drops any orphan. |
 | `pty_cwd` | `(id: u32) -> Option<String>` | Foreground process cwd (Linux only, else `null`). |
@@ -251,7 +253,7 @@ All 39 commands registered in `generate_handler!` (`src-tauri/src/lib.rs`). Taur
 | `session_save` | `(snapshot: Value)` | Stores the calling window's snapshot and rewrites `session.json` (when persisting). Ignored for the quake window. |
 | `quit_app` | `()` | Asks every window for a final snapshot, then kills all PTYs and exits. |
 | `summon` | `async (args: Summon)` | Show/hide/create a window. `Summon { name?, monitor?, dropdown_duration?, toggle_visibility? }`. |
-| `minimize_to_tray` | `()` | Ensures the tray icon exists and hides the calling window. |
+| `minimize_to_tray` | `()` | Ensures the tray icon exists and hides the calling window (the `minimize_to_tray` setting is handled in `on_window_event`). |
 | `set_global_shortcuts` | `(shortcuts: Vec<{ keys: String, action: Value }>) -> Result<()>` | Registers OS-level shortcuts (quake mode, `global_summon` actions). |
 | `cli_parse` | `(line: String) -> Result<{ window, actions }>` | Parses a command line (palette command-line mode, `wt` action). Relative `-d` resolved against the process cwd; no actions becomes `[new_tab]`. |
 
@@ -262,7 +264,7 @@ Emitted by the backend:
 | Event | Scope | Payload | Source |
 | --- | --- | --- | --- |
 | `config-changed` | all windows | `Config` | config watcher, `lib.rs` |
-| `pty-exit` | all windows | `{ id: u32, code: Option<u32> }` | `pty.rs` waiter thread, only when a channel is attached |
+| `pty-exit` | owner window | `{ id: u32, code: Option<u32> }` | `pty.rs` waiter thread, only when a channel is attached |
 | `window-payload` | one window | `{ actions?, snapshot?, position? }` | `windows::send` |
 | `identify` | one window each | `String` | `windows::identify_all` |
 | `persist` | one window each | none | `windows::quit` |

@@ -128,7 +128,8 @@ sequenceDiagram
   loop output
     P-->>R: bytes (64 KiB reads)
     R-->>UI: Channel.send(Raw bytes)
-    UI->>UI: term.write(bytes)
+    UI->>UI: term.write(bytes, ack)
+    UI->>IPC: invoke pty_ack { id, bytes } (every 64 KiB processed)
   end
   UI->>IPC: invoke pty_write { id, data }
   IPC->>PM: write (queued, never blocks)
@@ -141,7 +142,7 @@ sequenceDiagram
 Notes on the data path:
 
 - Input goes through an unbounded mpsc queue drained by a dedicated writer thread, so a child that stops reading its tty cannot freeze the UI thread (`PtyManager::write` never blocks).
-- Output is read in 64 KiB chunks and sent as a raw binary payload; the frontend wraps it in `Uint8Array` and calls `term.write`.
+- Output is read in 64 KiB chunks and sent as a raw binary payload; the frontend wraps it in `Uint8Array` and calls `term.write`. Acknowledgements (`pty_ack`) pace the reader so a flood cannot pile up in the webview.
 - `pty_write` takes a `String`, so input is UTF-8 text (xterm's `onData` and `onBinary` both go through `TermSession.input`).
 
 The backend-to-frontend events:
@@ -149,7 +150,7 @@ The backend-to-frontend events:
 | Event | Emitted by | Target | Payload | Handled in |
 | --- | --- | --- | --- | --- |
 | `config-changed` | config watcher (`lib.rs`) | all windows (`app.emit`) | full `Config` | `App.init` -> `setConfig` |
-| `pty-exit` | pty waiter thread | all windows (`app.emit`) | `{ id, code }` | `App.init` -> `onPaneExit` |
+| `pty-exit` | pty waiter thread | owner window (`app.emit_to`) | `{ id, code }` | `App.init` -> `onPaneExit` |
 | `window-payload` | `windows::send` | one window (`emit_to`) | `Payload` (`actions`, `snapshot`, `position`) | `windows.ts` `applyPayload` |
 | `identify` | `windows::identify_all` | each window | text (`"<id>"` or `"<id>: <name>"`) | `windows.ts` `showIdentify` |
 | `persist` | `windows::quit` | each window | none | `windows.ts` `saveSession` |
@@ -177,11 +178,12 @@ stateDiagram-v2
 
 Details, all in `src-tauri/src/pty.rs`:
 
-- **Constants**: `BACKLOG_MAX = 8 MiB`, `DETACH_TIMEOUT = 60 s`, `DRAIN_TIMEOUT = 500 ms`.
+- **Constants**: `BACKLOG_MAX = 8 MiB`, `DETACH_TIMEOUT = 60 s`, `DRAIN_TIMEOUT = 500 ms`, `DRAIN_PAUSED_MAX = 5 s`, `HIGH_WATERMARK = 512 KiB`, `LOW_WATERMARK = 128 KiB`.
+- **Flow control**: the `Sink` counts bytes delivered to the channel and not yet acknowledged. The frontend acknowledges output once xterm has processed it (`term.write` callback, `pty_ack` in 64 KiB batches). Past `HIGH_WATERMARK` the reader stops reading the pty (the child blocks on its tty) until acks bring it back to `LOW_WATERMARK`. Never while detached (the backlog is bounded instead), nor once the session is retired.
 - **Threads per session**: `pty-write-<id>` (input queue), `pty-read-<id>` (64 KiB read loop into the `Sink`), `pty-wait-<id>` (waits for the child, then retires the session), and a short-lived `pty-reap-<id>` per detach.
 - **Detach** (`pty_detach`) clears the owner and the channel and returns `sent`, the number of bytes already delivered to the old channel. The frontend waits (up to 500 ms) until it has received that many bytes before serializing the terminal, so no output is lost across a hand-off.
 - **Attach** (`pty_attach`) works for a live session (`{ exited: false }`) and for an orphan (`{ exited: true, code }`). It holds the `sessions` lock while looking up orphans, because the exit path moves a session to `orphans` under the same lock.
-- **Exit path**: on exit the waiter drops the master and the writer queue (this unblocks the reader on Windows/ConPTY), waits up to `DRAIN_TIMEOUT` for trailing output, then removes the session. If a channel is still attached it emits `pty-exit`; otherwise (and unless the reaper killed it) it stores an `Orphan`.
+- **Exit path**: on exit the waiter drops the master and the writer queue (this unblocks the reader on Windows/ConPTY), waits up to `DRAIN_TIMEOUT` for trailing output (up to `DRAIN_PAUSED_MAX` while the reader is paused by flow control), then removes the session. If a channel is still attached it emits `pty-exit` to the owner window; otherwise (and unless the reaper killed it) it stores an `Orphan`.
 - **Reaper**: after `DETACH_TIMEOUT` it only acts if the session still has no owner and `detach_gen` is unchanged (a later detach/attach cycle cancels it logically). If the session is gone it drops the matching orphan.
 - **Window destruction**: `on_window_event(Destroyed)` calls `kill_owned(label)`. Because `detach` clears the owner, sessions in flight between windows survive the source window closing.
 - **Broken channel**: if `Channel.send` fails (webview gone), the sink drops the channel and starts buffering.

@@ -80,6 +80,8 @@ type Renderer = "webgl" | "canvas" | "dom";
 // WebKitGTK (Linux) WebGL is unreliable (blank canvas on WSLg / some drivers): use canvas there.
 // The DOM renderer does not draw custom box/powerline glyphs, so it is opt-in only.
 const IS_LINUX = navigator.userAgent.includes("Linux") && !navigator.userAgent.includes("Android");
+/** Output acknowledged to the backend in batches of this size (below its 128 KB resume mark). */
+const ACK_BATCH = 64 * 1024;
 const rendererOf = (cfg: Config): Renderer =>
   cfg.renderer === "webgl" || cfg.renderer === "canvas" || cfg.renderer === "dom"
     ? cfg.renderer
@@ -134,6 +136,8 @@ export class TermSession {
   private attaching = false;
   /** Bytes received from the pty channel (drained before a hand-off). */
   private received = 0;
+  /** Output bytes xterm processed but not yet acknowledged to the backend (flow control). */
+  private unacked = 0;
   /** A startup notice is on screen: withdrawn once the process prints. */
   private noticeShown = false;
   /**
@@ -148,6 +152,9 @@ export class TermSession {
   private wheelPartial = 0;
   private highlights: IDecoration[] = [];
   private renderer: { kind: Renderer; addon: WebglAddon | CanvasAddon | null } = { kind: "dom", addon: null };
+  /** Bumped on every parsed write / resize: periodic saves reuse the last serialization. */
+  private contentGen = 0;
+  private savedBuffer: { gen: number; buffer: string } | null = null;
 
   constructor(
     readonly paneId: string,
@@ -189,6 +196,9 @@ export class TermSession {
       },
     });
     this.term = t;
+    this.savedBuffer = null;
+    t.onWriteParsed(() => this.contentGen++);
+    t.onResize(() => this.contentGen++);
     this.fit = new FitAddon();
     this.search = new SearchAddon();
     this.serializer = new SerializeAddon();
@@ -655,10 +665,12 @@ export class TermSession {
         this.hooks.onStartupNotice(this.paneId, null);
       }
       this.received += bytes.length;
-      this.term.write(bytes);
+      const n = bytes.length;
+      this.term.write(bytes, () => this.ack(n));
       this.hooks.onOutput(this.paneId);
     };
     this.received = 0;
+    this.unacked = 0;
     // Not on adopt: replies to queries replayed from the backlog must not reach the process.
     this.pendingInput = adopt == null ? [] : null;
     const spawned = { cols: this.term.cols, rows: this.term.rows };
@@ -714,6 +726,14 @@ export class TermSession {
     }
   }
 
+  /** Report processed output in batches: the backend pauses a pty that runs too far ahead. */
+  private ack(n: number) {
+    this.unacked += n;
+    if (this.unacked < ACK_BATCH || this.ptyId == null) return;
+    invoke("pty_ack", { id: this.ptyId, bytes: this.unacked }).catch(() => {});
+    this.unacked = 0;
+  }
+
   /** Restart a fresh process that produced no output within `startup_timeout` (hung shell). */
   private watchStartup(id: number, gen: number, attempt: number, alive: () => boolean) {
     const secs = this.look.startupTimeout;
@@ -765,10 +785,12 @@ export class TermSession {
   serialize(live: boolean): string {
     // Not opened yet (still loading): its restored content is still pending.
     if (!this.opened || this.restore) return this.restore?.buffer ?? "";
+    if (!live && this.savedBuffer?.gen === this.contentGen) return this.savedBuffer.buffer;
     try {
-      return this.serializer.serialize(
-        live ? { scrollback: SNAPSHOT_SCROLLBACK } : { scrollback: SNAPSHOT_SCROLLBACK, excludeAltBuffer: true, excludeModes: true },
-      );
+      if (live) return this.serializer.serialize({ scrollback: SNAPSHOT_SCROLLBACK });
+      const buffer = this.serializer.serialize({ scrollback: SNAPSHOT_SCROLLBACK, excludeAltBuffer: true, excludeModes: true });
+      this.savedBuffer = { gen: this.contentGen, buffer };
+      return buffer;
     } catch (e) {
       console.warn("serialize", e);
       return "";

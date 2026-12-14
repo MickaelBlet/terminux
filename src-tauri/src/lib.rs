@@ -95,6 +95,12 @@ fn config_patch(src: String, ops: Vec<toml_patch::PatchOp>) -> CmdResult<String>
     toml_patch::patch(&src, &ops)
 }
 
+/// Apply edits to config.toml on disk (read, patch, validate, write as one step).
+#[tauri::command]
+async fn config_update(ops: Vec<toml_patch::PatchOp>) -> CmdResult<()> {
+    config::update(&ops)
+}
+
 #[tauri::command]
 fn default_config() -> &'static str {
     config::DEFAULT_CONFIG
@@ -274,6 +280,12 @@ fn pty_attach(
     on_data: Channel<InvokeResponseBody>,
 ) -> CmdResult<pty::AttachResult> {
     state.pty.attach(id, window.label().to_string(), on_data).map_err(err)
+}
+
+/// The frontend processed `bytes` of the pty's output (flow control).
+#[tauri::command]
+fn pty_ack(state: State<AppState>, id: u32, bytes: u64) {
+    state.pty.ack(id, bytes);
 }
 
 #[tauri::command]
@@ -565,6 +577,12 @@ pub fn run() {
             let app = window.app_handle();
             match event {
                 tauri::WindowEvent::Focused(true) => windows::focused(app, window.label()),
+                tauri::WindowEvent::Resized(_) if window.is_minimized().unwrap_or(false) => {
+                    if app.state::<AppState>().config.lock().unwrap().get_bool("minimize_to_tray") {
+                        windows::ensure_tray(app);
+                        let _ = window.hide();
+                    }
+                }
                 tauri::WindowEvent::Destroyed => {
                     app.state::<AppState>().pty.kill_owned(window.label());
                     windows::destroyed(app, window.label());
@@ -582,6 +600,7 @@ pub fn run() {
             read_config,
             config_parse,
             config_patch,
+            config_update,
             validate_config,
             write_config,
             default_config,
@@ -595,6 +614,7 @@ pub fn run() {
             pty_detach,
             pty_attach,
             pty_write,
+            pty_ack,
             pty_resize,
             pty_kill,
             pty_cwd,

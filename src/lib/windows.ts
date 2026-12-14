@@ -7,7 +7,6 @@ import type { ActionSpec } from "./commands";
 import * as tree from "./layout/tree";
 import { sanitizeTab, type TabSnapshot, type WindowSnapshot } from "./snapshot";
 import type { App, NewPaneArgs, Tab } from "./state.svelte";
-import { setRootKey } from "./snippets";
 import { aggregateProgress, launcherEntry } from "./taskbar";
 import { sessions } from "./term/session";
 
@@ -78,8 +77,8 @@ export async function init(app: App) {
       syncProgress(app);
     }
   });
+  // Minimizing to the tray is handled by the backend.
   await win.onResized(async () => {
-    if (app.config.minimize_to_tray && (await win.isMinimized().catch(() => false))) invoke("minimize_to_tray").catch(console.error);
     app.fullscreen = await win.isFullscreen().catch(() => app.fullscreen);
   });
 
@@ -91,7 +90,7 @@ export async function init(app: App) {
   window.addEventListener("pagehide", () => keepForReload(app));
   if (app.tabs.length === 0) app.newTab();
   await showWindow(app, info, mode);
-  saveTimer = window.setInterval(() => void saveSession(app), SAVE_INTERVAL);
+  saveTimer = window.setInterval(() => void saveSession(app, false, true), SAVE_INTERVAL);
 }
 
 /** Size to the configured grid, apply the launch mode, then reveal the (hidden) window. */
@@ -248,11 +247,18 @@ export async function snapshotWindow(app: App): Promise<WindowSnapshot> {
   };
 }
 
-export async function saveSession(app: App, empty = false) {
+/** Last snapshot sent: unchanged periodic saves skip the IPC and disk write. */
+let lastSaved = "";
+
+/** `periodic`: skip when unchanged (quit/close saves must always reach the backend, which waits for them). */
+export async function saveSession(app: App, empty = false, periodic = false) {
   if (!persisting(app) || closing) return;
   try {
     const snap = empty ? { name: app.windowName, tabs: [], activeTab: 0 } : await snapshotWindow(app);
+    const json = JSON.stringify(snap);
+    if (periodic && json === lastSaved) return;
     await invoke("session_save", { snapshot: snap });
+    lastSaved = json;
   } catch (e) {
     console.warn("session save", e);
   }
@@ -305,8 +311,7 @@ export async function closeWindow(app: App, force = false) {
     if (!ok) return app.focusCurrent();
     if (checkbox.checked) {
       try {
-        const src = await invoke<string>("read_config");
-        await invoke("write_config", { src: setRootKey(src, "confirm_close_all_tabs", "false") });
+        await invoke("config_update", { ops: [{ op: "set", path: ["confirm_close_all_tabs"], value: false }] });
       } catch (e) {
         console.warn("confirm_close_all_tabs", e);
       }
