@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Indeterminate pane progress keeps animating when the OS reduces motion (e.g. Windows "Animation effects" off); only the app's animation setting stops it
+
 ## [0.1.14] - 2026-12-14
 
 ### Changed
