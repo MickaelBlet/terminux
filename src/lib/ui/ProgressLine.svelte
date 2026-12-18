@@ -2,7 +2,6 @@
   // OSC 9;4 progress as a thin line along the top edge of a pane.
   import type { Progress } from "../osc";
   import { orbitTracks, type Edge } from "./orbit";
-  import { reducedMotion } from "./flip.svelte";
 
   let { progress }: { progress: Progress } = $props();
 
@@ -19,7 +18,9 @@
   $effect(() => {
     const { bar, tracks } = orbitTracks(w, h, SEG);
     if (!tracks.length) return;
-    const still = reducedMotion();
+    // Only the app setting: OS reduced motion (e.g. Windows "Animation effects" off) would freeze
+    // the only sign that something is running.
+    const still = document.documentElement.classList.contains("no-animations");
     const anims: Animation[] = [];
     for (const t of tracks) {
       const el = bars[t.edge];
